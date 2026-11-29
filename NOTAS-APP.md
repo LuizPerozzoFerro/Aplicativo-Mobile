@@ -28,8 +28,8 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Roteiro P1 a P15 aprovado em blocos** (26/11/2026). Seção "Fase 5 · Roteiro aprovado".
 - **Bloco A feito em 28/11** (todos os itens ok; duas correções do P13). Resultados na seção
   "Fase 5 · Roteiro aprovado".
-- **Próximo: bloco B**, noite de 28/11 → manhã de 29/11 (marco real de 14 dias do conteúdo
-  adulto às 9h e P10).
+- **Bloco B feito** (29/11): marco real de 14 dias no primeiro desbloqueio depois das 9h e P10 ok.
+- **Próximo: bloco C**, noite de 29/11 → 30/11 (P7b e P9), com a simulação de 6 dias já ativa.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -4849,8 +4849,8 @@ Catálogo em uso: versão 2, do `r2.dev`.
 
 - **P7b e P9:** em 29/11, no cabo, simular 6 dias no adulto; à noite, longe do cabo, responder
   "Tive uma recaída" pela notificação do check-in, com o app fechado. Em 30/11: só a notificação
-  de recomeço, nenhuma de marco; "Disparar marco" não sai com a streak antiga (o nativo usa a
-  quebra que viu).
+  de recomeço, nenhuma de marco (sem a quebra, sairia o de 7 dias). O "Disparar marco" não
+  serve aqui: envia fora das regras (ver "Correção do roteiro (P7b)" nos resultados).
 - **P9, segundo caso:** registrar uma recaída para ontem: nenhuma notificação de marco nem
   celebração do 1 dia.
 - No fim, desfazer a simulação e as recaídas de teste ("Desfazer" do card para ontem).
@@ -4939,6 +4939,42 @@ mudada.
   `takeScreenshot`.
 - No Maestro, `scrollUntilVisible` espera o elemento 100% visível: com a fonte no máximo, os
   gráficos são mais altos que a tela e precisam de `visibilityPercentage`.
+
+#### Bloco B (noite de 28/11 → 29/11; conferido em 29/11, 11:25 a 11:45, pelo cabo)
+
+O responsável ficou fora de casa e não viu a notificação chegar. As conferências foram feitas
+antes de abrir o app, só com leituras (`dumpsys notification`, `dumpsys usagestats`, a fila de
+eventos e as preferências do nativo).
+
+- **Notificação de marco com o app fechado (marco real de 14 dias):** ✅ saiu às **11:23:21**, 13 s
+  depois do **primeiro desbloqueio do dia** (tela ligada às 11:22:59, desbloqueio às 11:23:09).
+  Pelo registro de uso do Android, a tela não foi ligada entre as 16:17 de 28/11 e esse momento,
+  então às 9h o celular estava bloqueado e a regra "no primeiro desbloqueio depois das 9h" valeu.
+  Texto neutro ("Um novo marco · Você chegou a um novo marco. Toque para ver o seu progresso."),
+  canal Lembretes, `milestoneSent: true` no nativo, evento `notification_sent milestone`. Ao abrir
+  o app pelo `adb` (sem tocar na notificação): **"Você chegou a 14 dias · Marco de teste A: 14
+  dias"**, sem "de novo" (primeira vez).
+- **Outros eventos da noite** (fila do nativo): check-in às 21:15:39 (não respondido; a
+  notificação expira à meia-noite, então não havia o que responder em 29/11); **preventiva às
+  05:15:40** (faixa de gatilho das 5h); um aviso real de app de risco em 28/11, às 13:24:50 (o X,
+  que está nas duas listas, chegou a 10 min no dia; sem tela de interrupção depois, porque a tela
+  foi desligada às 13:25:17).
+- **P10:** ✅ 28/11 sem nenhuma tela de interrupção. Quedo (Estatísticas, por app) contra o
+  "Tempo de tela" do Bem-estar digital, aberto pelos Ajustes com o `uiautomator`: **X 10 min = 10
+  m; YouTube 0 = 0 m; Instagram 0 = 0 m; total 10 min**. Diferença zero.
+- **AP4 de novo** (29/11, 11:32): três recusas do app auxiliar do Maestro
+  (`Dialog suppressed … installer is in background` → `VERIFICATION_REJECT`). Contornado com um
+  ajudante de `uiautomator dump` + `input tap`; às 11:40 o Maestro voltou a instalar.
+
+**Correção do roteiro (P7b):** "Disparar marco" envia a notificação **fora das regras**
+(`NotificationCenter.debugFire`, ferramenta de depuração), então não prova nada sobre a quebra
+vista. A prova do P7b passa a ser o **caminho natural**: com a simulação de 6 dias, 30/11 seria o
+dia 7; se o nativo usar a quebra que viu ("Tive uma recaída" na notificação de 29/11, com o app
+fechado), em 30/11 sai só o recomeço e nenhum marco. Sem a quebra, sairia o marco de 7 dias.
+
+**Preparação do bloco C (29/11, 11:45, no cabo):** "Simular uma streak" de 6 dias no conteúdo
+adulto. O nativo recebeu a base 23/11 (`streakBaseDayKey`), sem recomeço agendado. Nenhuma
+celebração ao voltar às abas.
 
 ## Problemas
 
