@@ -8,6 +8,7 @@ import { dataChanges, observeRepositories } from '@/data/changes';
 import { createRepositories, type Repositories } from '@/data/repositories';
 import { createTestDatabase } from '@/data/testing';
 import { addCalendarDays, toDayKey } from '@/domain/day';
+import { IMPORT_WAIT_MS } from '@/features/milestones/useMilestoneCelebrations';
 import { onboardingStatus } from '@/features/onboarding/onboardingStatus';
 import { FakeMonitoringModule } from '@/monitoring';
 
@@ -323,4 +324,25 @@ describe('quebra na fila do nativo, com o app fechado, e marco no dia seguinte',
     await expectPath('/');
     expect(screen.queryByText(/Você chegou/)).toBeNull();
   });
+});
+
+// Correção do PR #48: a espera pela importação tem limite (`IMPORT_WAIT_MS`).
+describe('a conferência dos marcos nunca fica presa esperando o nativo', () => {
+  it('se a sincronização falhar, segue na hora e celebra o marco do dia', async () => {
+    addAdult(7);
+    jest.spyOn(mockMonitoring, 'getPendingEvents').mockRejectedValue(new Error('falhou'));
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    expect(await screen.findByText('Você chegou a 7 dias')).toBeOnTheScreen();
+  });
+
+  it('se o nativo não responder, segue depois do limite', async () => {
+    addAdult(7);
+    jest.spyOn(mockMonitoring, 'getPendingEvents').mockReturnValue(new Promise(() => undefined));
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-card-pornography')).toBeOnTheScreen();
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    expect(
+      await screen.findByText('Você chegou a 7 dias', {}, { timeout: IMPORT_WAIT_MS + 3000 }),
+    ).toBeOnTheScreen();
+  }, 20_000);
 });

@@ -31,11 +31,13 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Bloco B feito** (29/11): marco real de 14 dias no primeiro desbloqueio depois das 9h e P10 ok.
 - **Bloco C feito** (30/11): P7b e os dois casos do P9 ok. **Defeito encontrado:** a celebração
   pode abrir antes da importação dos eventos do nativo (seção "Bloco C" nos resultados).
-- **Correção da celebração antes da importação** em revisão (branch
-  `fase5/celebracao-apos-importacao`). Seção "Fase 5 · Correção: celebração antes da importação".
+- **Correção da celebração antes da importação** integrada (PR #48); limite de tempo na espera
+  integrado (PR #50, branch `fase5/celebracao-tempo-limite`). Seção "Fase 5 · Correção:
+  celebração antes da importação".
 - **Bloco D feito** (30/11): P1 pela evidência registrada, P3 de verdade no R2 (v2 → v3) e P4
   no servidor falso.
-- **Próximo:** bloco E (apaga os dados do app de desenvolvimento), com o plano aprovado antes.
+- **Próximo:** blocos E (apaga os dados do app de desenvolvimento) e F, com o plano aprovado
+  antes.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -5101,6 +5103,19 @@ simulada entrou já celebrado ("marco no dia da quebra", 5.3). Desfeitos a reca�
 ("Desfazer" do card) e a simulação: banco idêntico à cópia de antes do teste. **Resíduo:** o
 nativo guardou a quebra de teste de 30/11 (`seenBreaks`), então em 01/12 pode sair uma
 notificação de recomeço.
+
+### Limite de tempo na espera (pedido do responsável na revisão do PR #48)
+
+- **Sincronização que falha:** já estava coberta. A rodada captura qualquer erro e a promessa
+  sempre resolve; a conferência segue na hora.
+- **Sincronização que não termina** (o nativo não responde): **não estava coberta**. A
+  conferência ficaria esperando para sempre, e nenhuma celebração apareceria mais. Agora a
+  espera usa `waitAtMost` (`src/features/milestones/waitAtMost.ts`) com `IMPORT_WAIT_MS` =
+  5 s. Depois do limite, a conferência segue sem a importação, com a proteção da sequência
+  atual.
+- **Testes:** `waitAtMost` (termina, falha e não termina, com relógio falso) e, sobre as rotas
+  reais, a sincronização falhando (celebra na hora) e travada (celebra depois do limite).
+  Mutação de controle (espera sem limite): pega. 1084 testes no Jest.
 
 ## Problemas
 
