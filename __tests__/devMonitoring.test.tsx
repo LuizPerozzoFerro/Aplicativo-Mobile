@@ -376,7 +376,7 @@ describe('ferramenta do catálogo (spec 04, 5.12)', () => {
   it('mostra o catálogo embutido em uso e a consulta forçada sem endereço', async () => {
     await renderScreen();
     expect(
-      await screen.findByText('Catálogo em uso: embutido no app, versão 1 (2026-11-22)'),
+      await screen.findByText('Catálogo em uso: embutido no app, versão 3 (2026-11-30)'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Última consulta válida: nunca')).toBeOnTheScreen();
     expect(
