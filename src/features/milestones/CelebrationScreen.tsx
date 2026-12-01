@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, View } from 'react-native';
 
@@ -37,9 +37,14 @@ function useInitialFocus(key: unknown) {
 export function CelebrationScreen() {
   const { t } = useTranslation(['progress', 'common']);
   const theme = useTheme();
-  const [items] = useState(() =>
+  // Confere de novo ao montar (5.3): só os alcances da sequência atual ganham a tela.
+  const [{ celebrations: items, stale }] = useState(() =>
     loadCelebrations(getRepositories(), getAppCatalogService().current().catalog),
   );
+
+  useEffect(() => {
+    if (stale.length > 0) getRepositories().milestoneReaches.markCelebrated(stale);
+  }, [stale]);
   const [index, setIndex] = useState(0);
   const summary = items.length > MAX_ONE_BY_ONE;
   const current = items[index];
@@ -57,9 +62,14 @@ export function CelebrationScreen() {
     }
   }, [items, current, summary]);
 
-  useEffect(() => {
-    if (items.length === 0 && router.canGoBack()) router.back();
-  }, [items]);
+  // Nada a mostrar (ex.: só alcances de uma sequência que já terminou): volta. No
+  // foco, quando a tela já está na pilha (na montagem, a navegação ainda não sabe
+  // da tela anterior).
+  useFocusEffect(
+    useCallback(() => {
+      if (items.length === 0 && router.canGoBack()) router.back();
+    }, [items]),
+  );
 
   const close = () => {
     if (!summary && index + 1 < items.length) setIndex(index + 1);

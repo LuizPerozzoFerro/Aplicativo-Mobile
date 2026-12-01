@@ -1,5 +1,6 @@
 import { userEvent } from '@testing-library/react-native';
-import { renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { AppState, Linking } from 'react-native';
 
 import type { DatabaseState } from '@/data/bootstrap';
@@ -229,5 +230,97 @@ describe('celebração', () => {
     expect(await screen.findByTestId('home-card-pornography')).toBeOnTheScreen();
     expect(screen.queryByTestId('celebration')).toBeNull();
     expect(mockRepositories.milestoneReaches.listByCompulsion(1)).toHaveLength(2);
+  });
+});
+
+// Roteiro da Fase 5, bloco C (30/11/2026): a quebra feita com o app fechado só
+// existe na fila do nativo. A conferência dos marcos tem de esperar a importação,
+// senão vê uma sequência que já terminou e celebra um marco não alcançado.
+describe('quebra na fila do nativo, com o app fechado, e marco no dia seguinte', () => {
+  /** Monitoramento falso que grava os eventos com a hora dada (ontem à noite). */
+  function queueYesterday(record: (monitoring: FakeMonitoringModule) => void) {
+    let clock = daysAgo(1);
+    clock.setHours(21, 2);
+    mockMonitoring = new FakeMonitoringModule({ now: () => clock });
+    record(mockMonitoring);
+    clock = new Date();
+    // Não é a primeira abertura da Fase 5: a conferência de ontem já foi feita.
+    mockRepositories.settings.setMilestonesCheckedOn(dayKeyAgo(1));
+  }
+
+  it('"Tive uma recaída" na notificação: importa, não celebra os 7 dias e mostra 1 dia', async () => {
+    const adult = addAdult(7);
+    queueYesterday((monitoring) =>
+      monitoring.simulateEvent({
+        type: 'check_in_answered',
+        compulsionId: adult.id,
+        answer: 'relapse',
+      }),
+    );
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+
+    await waitFor(() =>
+      expect(mockRepositories.relapses.listByCompulsion(adult.id).map((r) => r.dayKey)).toEqual([
+        dayKeyAgo(1),
+      ]),
+    );
+    const card = within(await screen.findByTestId('home-card-pornography'));
+    expect(await card.findByText('1 dia')).toBeOnTheScreen();
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    expect(screen.queryByText(/Você chegou/)).toBeNull();
+    // A sequência que começou há 7 dias terminou ontem: o 7 nunca foi alcançado.
+    expect(
+      mockRepositories.milestoneReaches
+        .listByCompulsion(adult.id)
+        .filter((reach) => reach.milestoneDay === 7),
+    ).toEqual([]);
+    expect(mockRepositories.milestoneReaches.listPending()).toEqual([]);
+  });
+
+  it('dia reprovado na tela de interrupção: importa, não celebra os 7 dias', async () => {
+    const videos = addVideos(7);
+    queueYesterday((monitoring) =>
+      monitoring.simulateEvent({
+        type: 'day_failed',
+        compulsionId: videos.id,
+        reason: 'ignored_limit',
+      }),
+    );
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+
+    await waitFor(() =>
+      expect(mockRepositories.dayStates.listFailedDayKeys(videos.id)).toEqual([dayKeyAgo(1)]),
+    );
+    expect(await screen.findByTestId('home-card-short_videos')).toBeOnTheScreen();
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    expect(screen.queryByText(/Você chegou/)).toBeNull();
+    expect(
+      mockRepositories.milestoneReaches
+        .listByCompulsion(videos.id)
+        .filter((reach) => reach.milestoneDay === 7),
+    ).toEqual([]);
+  });
+
+  it('proteção: a tela de celebração não mostra um alcance de uma sequência que já terminou', async () => {
+    // Um acesso ao mesmo banco sem o aviso de gravação: simula a corrida entre a
+    // conferência e a abertura da tela.
+    const { db } = await createTestDatabase();
+    const raw = createRepositories(db);
+    mockRepositories = observeRepositories(createRepositories(db), dataChanges.notify);
+    const adult = addAdult(7);
+    mockRepositories.relapses.record({ compulsionId: adult.id, dayKey: dayKeyAgo(1) });
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    const card = within(await screen.findByTestId('home-card-pornography'));
+    expect(await card.findByText('1 dia')).toBeOnTheScreen();
+
+    // Pendente, mas de uma sequência que terminou ontem.
+    raw.milestoneReaches.addMany(adult.id, [
+      { milestoneDay: 7, streakBaseDay: dayKeyAgo(7), reachedOn: dayKeyAgo(0), celebrated: false },
+    ]);
+    await act(async () => router.push('/celebration'));
+
+    await waitFor(() => expect(mockRepositories.milestoneReaches.listPending()).toEqual([]));
+    await expectPath('/');
+    expect(screen.queryByText(/Você chegou/)).toBeNull();
   });
 });

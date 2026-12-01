@@ -6,8 +6,9 @@ import { getRepositories } from '@/data/bootstrap';
 import { dataChanges } from '@/data/changes';
 import { startOfNextDay } from '@/domain/day';
 import { getAppCatalogService } from '@/features/content/useCatalog';
+import { getAppMonitoringSync } from '@/features/monitoring/useMonitoringSync';
 
-import { reconcileMilestones } from './milestoneData';
+import { loadCelebrations, reconcileMilestones } from './milestoneData';
 
 /**
  * Enquanto as abas estão à vista, mantém os alcances de marco em dia e abre a
@@ -15,20 +16,36 @@ import { reconcileMilestones } from './milestoneData';
  * app, ao voltar do segundo plano, à meia-noite e depois de cada gravação (uma
  * quebra importada do nativo, um catálogo novo). Fora das abas (onboarding,
  * emergência, outra tela por cima) não abre nada; ao voltar, confere de novo.
+ *
+ * **Ordem (roteiro da Fase 5, bloco C, 30/11/2026):** cada conferência espera a
+ * sincronização do monitoramento, que importa a fila do nativo. Uma quebra feita
+ * com o app fechado ("Tive uma recaída" na notificação, dia reprovado na tela de
+ * interrupção) só existe nessa fila; conferir antes dela via uma sequência que
+ * já tinha terminado e abria a celebração de um marco que não foi alcançado.
+ * Como proteção extra, logo antes de abrir a tela, os alcances que já não são
+ * da sequência atual são marcados como celebrados, sem a tela.
  */
 export function useMilestoneCelebrations(): void {
   useFocusEffect(
     useCallback(() => {
+      let focused = true;
       let busy = false;
       let opened = false;
-      const check = () => {
+      const check = async () => {
         // A conferência grava, a gravação avisa `dataChanges` e chama de novo: só uma por vez.
         if (busy || opened) return;
         busy = true;
         try {
+          // Rodada em andamento ou uma nova: resolve depois da importação (nunca rejeita).
+          await getAppMonitoringSync().sync();
+          if (!focused) return;
           const repositories = getRepositories();
-          reconcileMilestones(repositories, getAppCatalogService().current().catalog, new Date());
-          if (repositories.milestoneReaches.listPending().length > 0) {
+          const catalog = getAppCatalogService().current().catalog;
+          const now = new Date();
+          reconcileMilestones(repositories, catalog, now);
+          const { celebrations, stale } = loadCelebrations(repositories, catalog, now);
+          if (stale.length > 0) repositories.milestoneReaches.markCelebrated(stale);
+          if (celebrations.length > 0) {
             opened = true;
             router.push('/celebration');
           }
@@ -39,16 +56,16 @@ export function useMilestoneCelebrations(): void {
         }
       };
 
-      check();
-      const unsubscribe = dataChanges.subscribe(check);
+      void check();
+      const unsubscribe = dataChanges.subscribe(() => void check());
       const app = AppState.addEventListener('change', (state) => {
-        if (state === 'active') check();
+        if (state === 'active') void check();
       });
       let timer: ReturnType<typeof setTimeout>;
       const scheduleMidnight = () => {
         timer = setTimeout(
           () => {
-            check();
+            void check();
             scheduleMidnight();
           },
           startOfNextDay(new Date()).getTime() - Date.now(),
@@ -56,6 +73,7 @@ export function useMilestoneCelebrations(): void {
       };
       scheduleMidnight();
       return () => {
+        focused = false;
         unsubscribe();
         app.remove();
         clearTimeout(timer);

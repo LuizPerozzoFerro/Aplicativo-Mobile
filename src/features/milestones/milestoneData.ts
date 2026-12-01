@@ -7,6 +7,7 @@ import {
   getMilestoneDays,
   getMilestoneTimeline,
   isReachAgain,
+  isReachOfCurrentSequence,
   planMilestoneReaches,
   type StreakHistory,
   type TimelineItem,
@@ -73,18 +74,48 @@ export type Celebration = {
   readonly again: boolean;
 };
 
-/** Alcances que ainda esperam a tela de celebração, do mais antigo ao mais novo. */
-export function loadCelebrations(repositories: Repositories, catalog: Catalog): Celebration[] {
+export type PendingCelebrations = {
+  /** Alcances que ainda esperam a tela, do mais antigo ao mais novo. */
+  readonly celebrations: Celebration[];
+  /**
+   * Alcances pendentes que já não são da sequência atual (uma quebra chegou
+   * depois que eles foram gravados): marcar como celebrados sem a tela.
+   */
+  readonly stale: number[];
+};
+
+/**
+ * Alcances que ainda esperam a tela de celebração. Antes de mostrar, confere de
+ * novo se cada um é da sequência atual da compulsão (5.3): um alcance de uma
+ * sequência que já terminou vai para `stale`, e quem chama o marca como
+ * celebrado sem mostrar a tela. Só lê o banco.
+ */
+export function loadCelebrations(
+  repositories: Repositories,
+  catalog: Catalog,
+  now: Date = new Date(),
+): PendingCelebrations {
   const pending = repositories.milestoneReaches.listPending();
-  if (pending.length === 0) return [];
+  if (pending.length === 0) return { celebrations: [], stale: [] };
   const compulsions = new Map(
     repositories.compulsions.list().map((compulsion) => [compulsion.id, compulsion]),
   );
   const reachesOf = new Map<number, MilestoneReach[]>();
+  const histories = new Map<number, StreakHistory>();
   const result: Celebration[] = [];
+  const stale: number[] = [];
   for (const reach of pending) {
     const compulsion = compulsions.get(reach.compulsionId);
     if (compulsion === undefined) continue;
+    let history = histories.get(compulsion.id);
+    if (history === undefined) {
+      history = historyOf(repositories, compulsion, now);
+      histories.set(compulsion.id, history);
+    }
+    if (!isReachOfCurrentSequence(reach, history)) {
+      stale.push(reach.id);
+      continue;
+    }
     let all = reachesOf.get(compulsion.id);
     if (all === undefined) {
       all = repositories.milestoneReaches.listByCompulsion(compulsion.id);
@@ -98,7 +129,7 @@ export function loadCelebrations(repositories: Repositories, catalog: Catalog): 
       again: isReachAgain(reach, all),
     });
   }
-  return result;
+  return { celebrations: result, stale };
 }
 
 export type CompulsionProgress = {
