@@ -9,6 +9,13 @@ import { getAppCatalogService } from '@/features/content/useCatalog';
 import { getAppMonitoringSync } from '@/features/monitoring/useMonitoringSync';
 
 import { loadCelebrations, reconcileMilestones } from './milestoneData';
+import { waitAtMost } from './waitAtMost';
+
+/**
+ * Quanto a conferência espera a importação do nativo, no máximo. Normalmente
+ * leva menos de 1 s; o limite só evita ficar presa se o nativo não responder.
+ */
+export const IMPORT_WAIT_MS = 5_000;
 
 /**
  * Enquanto as abas estão à vista, mantém os alcances de marco em dia e abre a
@@ -23,7 +30,9 @@ import { loadCelebrations, reconcileMilestones } from './milestoneData';
  * interrupção) só existe nessa fila; conferir antes dela via uma sequência que
  * já tinha terminado e abria a celebração de um marco que não foi alcançado.
  * Como proteção extra, logo antes de abrir a tela, os alcances que já não são
- * da sequência atual são marcados como celebrados, sem a tela.
+ * da sequência atual são marcados como celebrados, sem a tela. A espera tem limite
+ * (`IMPORT_WAIT_MS`): se a sincronização falhar, segue na hora; se demorar
+ * demais, segue sem ela.
  */
 export function useMilestoneCelebrations(): void {
   useFocusEffect(
@@ -37,7 +46,9 @@ export function useMilestoneCelebrations(): void {
         busy = true;
         try {
           // Rodada em andamento ou uma nova: resolve depois da importação (nunca rejeita).
-          await getAppMonitoringSync().sync();
+          // Com limite: se o nativo não responder, segue sem a importação, só com a
+          // proteção da sequência atual (abaixo), em vez de ficar presa para sempre.
+          await waitAtMost(getAppMonitoringSync().sync(), IMPORT_WAIT_MS);
           if (!focused) return;
           const repositories = getRepositories();
           const catalog = getAppCatalogService().current().catalog;
