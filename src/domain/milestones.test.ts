@@ -7,6 +7,7 @@ import {
   getMilestoneTimeline,
   getStreakSegments,
   isReachAgain,
+  isReachOfCurrentSequence,
   planMilestoneReaches,
   type ReachPlan,
   type ReachPlanInput,
@@ -473,5 +474,33 @@ describe('linha do tempo', () => {
         (item) => item.status,
       ),
     ).toEqual(['reached', 'reached']);
+  });
+});
+
+describe('alcance da sequência atual (proteção da celebração)', () => {
+  const now = new Date(2026, 10, 30, 21, 30);
+  const history = {
+    startedAt: new Date(2026, 10, 23, 9),
+    eventDayKeys: ['2026-11-29'],
+    now,
+  };
+
+  it('só o alcance cuja base é a da sequência atual pode ganhar a tela', () => {
+    expect(
+      isReachOfCurrentSequence({ milestoneDay: 1, streakBaseDay: '2026-11-29' }, history),
+    ).toBe(true);
+    // Gravado antes de a quebra de 29/11 chegar: a sequência de 23/11 já terminou.
+    expect(
+      isReachOfCurrentSequence({ milestoneDay: 7, streakBaseDay: '2026-11-23' }, history),
+    ).toBe(false);
+  });
+
+  it('sem quebras, a base é o início', () => {
+    expect(
+      isReachOfCurrentSequence(
+        { milestoneDay: 7, streakBaseDay: '2026-11-23' },
+        { ...history, eventDayKeys: [] },
+      ),
+    ).toBe(true);
   });
 });

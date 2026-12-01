@@ -31,7 +31,9 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Bloco B feito** (29/11): marco real de 14 dias no primeiro desbloqueio depois das 9h e P10 ok.
 - **Bloco C feito** (30/11): P7b e os dois casos do P9 ok. **Defeito encontrado:** a celebração
   pode abrir antes da importação dos eventos do nativo (seção "Bloco C" nos resultados).
-- **Próximo:** corrigir o defeito da ordem na abertura; depois, blocos D, E e F.
+- **Correção da celebração antes da importação** em revisão (branch
+  `fase5/celebracao-apos-importacao`). Seção "Fase 5 · Correção: celebração antes da importação".
+- **Próximo:** blocos D, E e F.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -5014,6 +5016,63 @@ celebração ao voltar às abas.
   1 dia da sequência que começa nela (silencioso) e os dois avisos reais de app de risco. Os
   dados do app de desenvolvimento são apagados no bloco E. **Lição para o planejamento de
   testes:** respostas de teste pela notificação não têm "Desfazer" no dia seguinte.
+
+## Fase 5 · Correção: celebração antes da importação do nativo (30/11/2026)
+
+Branch `fase5/celebracao-apos-importacao`. Defeito encontrado no bloco C do roteiro (seção
+"Bloco C" nos resultados). Correção pedida pelo responsável, com a proteção extra.
+
+### Causa
+
+Ao abrir o app e ao voltar do segundo plano, duas coisas disparavam sem ordem: a sincronização do
+monitoramento (`useMonitoringSync`, que importa a fila do nativo) e a conferência dos marcos
+(`useMilestoneCelebrations`). Uma quebra feita com o app fechado ("Tive uma recaída" na
+notificação, dia reprovado na tela de interrupção) só existe na fila. Conferindo antes da
+importação, o app via uma sequência que já tinha terminado e abria a celebração.
+
+### O que mudou
+
+1. **A conferência espera a importação:** cada conferência dos marcos (ao abrir, ao voltar do
+   segundo plano, à meia-noite e depois de gravações) aguarda `getAppMonitoringSync().sync()`,
+   que devolve a rodada em andamento ou uma nova e nunca falha. Se as abas perderem o foco
+   enquanto espera, não abre nada.
+2. **Proteção extra:** `loadCelebrations` confere, para cada alcance pendente, se ele é da
+   **sequência atual** (`isReachOfCurrentSequence`, regra pura em `src/domain/milestones.ts`). Os
+   que não são vão para `stale` e são marcados como celebrados **sem a tela**, tanto no gancho
+   (antes de abrir a celebração) quanto na própria tela ao montar.
+3. **Tela de celebração vazia:** quando, ao montar, não sobra nada para mostrar, ela volta no
+   **foco** (`useFocusEffect`). Na montagem, a navegação ainda não sabe da tela anterior
+   (`canGoBack()` falso), e sem isso a tela ficava em branco: era exatamente o caso que a
+   proteção cobre.
+
+### Testes
+
+1079 no Jest (1073 antes). Novos:
+- rotas reais, os dois cenários pedidos, com a quebra gravada "ontem" na fila do monitoramento
+  falso e o app aberto no dia do marco: "Tive uma recaída" pela notificação (abstinência) e dia
+  reprovado na tela de interrupção (moderação). Nos dois, importa, não celebra e não grava o
+  alcance de 7 dias;
+- proteção: um alcance pendente de uma sequência que já terminou aparece no banco sem aviso
+  (como numa corrida) e a celebração é aberta: a tela marca como celebrado, não mostra nada e
+  volta;
+- `loadCelebrations` (sequência atual e `stale`) e `isReachOfCurrentSequence`.
+
+**Mutação de controle** (duas, pegas): sem esperar a importação; sem conferir a sequência atual.
+
+### No S22 (30/11, 22:09 a 22:13, development pelo Metro)
+
+A mesma corrida da abertura a frio do bloco C:
+- "Simular uma streak" de 7 dias no conteúdo adulto (hoje, dia de marco);
+- "Disparar check-in" e, com o app em segundo plano, **"Tive uma recaída"** na notificação: o
+  evento ficou só na fila;
+- `am force-stop` e abertura a frio pelo Metro.
+
+**Resultado:** nenhuma celebração em 18 s (quatro prints); card em 0 dias com "Hoje: recaída
+registrada."; no banco, a importação (22:11:21) veio antes dos alcances, e o 7 da sequência
+simulada entrou já celebrado ("marco no dia da quebra", 5.3). Desfeitos a recaída de hoje
+("Desfazer" do card) e a simulação: banco idêntico à cópia de antes do teste. **Resíduo:** o
+nativo guardou a quebra de teste de 30/11 (`seenBreaks`), então em 01/12 pode sair uma
+notificação de recomeço.
 
 ## Problemas
 

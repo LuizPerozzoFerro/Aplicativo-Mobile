@@ -129,25 +129,45 @@ describe('conferência dos alcances', () => {
 describe('celebrações pendentes', () => {
   it('com título do catálogo e "de novo" quando o marco já tinha sido alcançado', () => {
     const adult = addAdult(30);
+    // As sequências atuais começam nas quebras: recaída há 3 dias, dia reprovado há 7.
+    repositories.relapses.record({ compulsionId: adult.id, dayKey: dayKeyAgo(3) });
     repositories.milestoneReaches.addMany(adult.id, [
       { milestoneDay: 3, streakBaseDay: dayKeyAgo(30), reachedOn: dayKeyAgo(27), celebrated: true },
       { milestoneDay: 3, streakBaseDay: dayKeyAgo(3), reachedOn: dayKeyAgo(0), celebrated: false },
     ]);
     const videos = addVideos(30);
+    repositories.dayStates.markFailed(
+      { compulsionId: videos.id, dayKey: dayKeyAgo(7) },
+      'ignored_limit',
+    );
     repositories.milestoneReaches.addMany(videos.id, [
       { milestoneDay: 7, streakBaseDay: dayKeyAgo(7), reachedOn: dayKeyAgo(0), celebrated: false },
     ]);
 
-    expect(loadCelebrations(repositories, CATALOG)).toEqual([
-      { reachId: 2, compulsionType: 'pornography', day: 3, title: 'Marco A 3', again: true },
-      // Sem a compulsão no catálogo: sem título (a tela esconde "Ver o marco").
-      { reachId: 3, compulsionType: 'short_videos', day: 7, title: null, again: false },
+    expect(loadCelebrations(repositories, CATALOG, NOW)).toEqual({
+      celebrations: [
+        { reachId: 2, compulsionType: 'pornography', day: 3, title: 'Marco A 3', again: true },
+        // Sem a compulsão no catálogo: sem título (a tela esconde "Ver o marco").
+        { reachId: 3, compulsionType: 'short_videos', day: 7, title: null, again: false },
+      ],
+      stale: [],
+    });
+  });
+
+  it('alcance de uma sequência que já terminou não ganha a tela: vai para "stale"', () => {
+    const adult = addAdult(7);
+    // Gravado antes de a quebra chegar (ex.: conferido antes da importação do nativo).
+    repositories.milestoneReaches.addMany(adult.id, [
+      { milestoneDay: 7, streakBaseDay: dayKeyAgo(7), reachedOn: dayKeyAgo(0), celebrated: false },
     ]);
+    repositories.relapses.record({ compulsionId: adult.id, dayKey: dayKeyAgo(1) });
+
+    expect(loadCelebrations(repositories, CATALOG, NOW)).toEqual({ celebrations: [], stale: [1] });
   });
 
   it('sem pendências, lista vazia', () => {
     addAdult(2);
-    expect(loadCelebrations(repositories, CATALOG)).toEqual([]);
+    expect(loadCelebrations(repositories, CATALOG, NOW)).toEqual({ celebrations: [], stale: [] });
   });
 });
 

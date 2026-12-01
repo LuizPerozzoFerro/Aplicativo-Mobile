@@ -188,6 +188,15 @@ export function planMilestoneReaches(input: ReachPlanInput): ReachPlan {
   return { add, silence };
 }
 
+/**
+ * O alcance é da sequência atual? Só esse pode ganhar a tela de celebração: um
+ * alcance de uma sequência que já terminou (por uma quebra que chegou depois,
+ * como a importada do nativo) entra já celebrado, sem a tela (5.3).
+ */
+export function isReachOfCurrentSequence(reach: ReachKey, history: StreakHistory): boolean {
+  return getStreakSegments(history).at(-1)?.baseDayKey === reach.streakBaseDay;
+}
+
 export type PendingReach = ReachKey & {
   readonly id: number;
   readonly reachedOn: string;
