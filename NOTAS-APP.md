@@ -33,7 +33,9 @@ do protótipo continua em `prototype/NOTAS.md`.
   pode abrir antes da importação dos eventos do nativo (seção "Bloco C" nos resultados).
 - **Correção da celebração antes da importação** em revisão (branch
   `fase5/celebracao-apos-importacao`). Seção "Fase 5 · Correção: celebração antes da importação".
-- **Próximo:** blocos D, E e F.
+- **Bloco D feito** (30/11): P1 pela evidência registrada, P3 de verdade no R2 (v2 → v3) e P4
+  no servidor falso.
+- **Próximo:** bloco E (apaga os dados do app de desenvolvimento), com o plano aprovado antes.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -5016,6 +5018,32 @@ celebração ao voltar às abas.
   1 dia da sequência que começa nela (silencioso) e os dois avisos reais de app de risco. Os
   dados do app de desenvolvimento são apagados no bloco E. **Lição para o planejamento de
   testes:** respostas de teste pela notificação não têm "Desfazer" no dia seguinte.
+
+#### Bloco D (30/11, 22:25 a 22:40, pelo cabo)
+
+- **P1:** ✅ pela evidência já registrada: no passo 3 (22/11), a primeira abertura da Fase 5
+  sobre os dados reais celebrou só o marco do dia, e os alcances do passado entraram sem tela;
+  no passo 6 (25 e 26/11), o histórico trouxe os 10 dias anteriores que o Android tinha.
+- **Ponto de partida do catálogo:** o R2 tinha a **versão 1** (a do repositório); o S22 estava
+  com a **versão 2**, do servidor falso do passo 1, onde o P3 (v2 válida) e o P4 (v3 inválida) já
+  tinham sido feitos adiantados. Como só uma versão maior troca o cache, e o cache não pode ser
+  limpo sem escrever no banco ("Apagar meus dados" mantém o catálogo), a ordem foi: publicação
+  real primeiro, servidor falso só com catálogo inválido depois.
+- ➕ **P3 de verdade, no R2:** ✅ catálogo **v3** revisado por PR (#49: `contentVersion` 3 e
+  "(versão 3)" no título do marco de 1 dia dos vídeos curtos). `npm run content:publish` enviou
+  e conferiu pelo endereço público (`catalog.pt-BR.json` 200, versão 3). Para o teste ser fiel
+  (app com catálogo embutido mais velho), o Metro serviu o código de antes do #49, com a v1
+  embutida. Na tela de conferência: antes, "guardado da última consulta, versão 2"; depois de
+  "Atualizar o catálogo agora", **"Catálogo atualizado."** e **versão 3**. No Progresso,
+  "Marco de teste B: 1 dia (versão 3)", sem "(versão 2)" (Maestro).
+- **P4 no servidor falso:** ✅ catálogo **inválido** com versão 4 (dia 3 repetido nos vídeos
+  curtos), numa pasta temporária fora do repositório, servido por `content:serve` na 8090, com o
+  Metro iniciado com `CONTENT_BASE_URL=http://localhost:8090`. O servidor entregou (`GET 200`);
+  o app ignorou ("A consulta falhou…", só na ferramenta de conferência) e **continuou na
+  versão 3**, sem erro nas telas. O inválido nunca foi ao R2.
+- **Depois:** servidor falso desligado (o `npm run` deixava o `node` vivo na 8090; encerrado pelo
+  comando de linha), `adb reverse` da 8090 removido, Metro de volta à `main`. Catálogo em uso:
+  "embutido no app, versão 3" (a `main` embute a v3, igual à do R2).
 
 ## Fase 5 · Correção: celebração antes da importação do nativo (30/11/2026)
 
