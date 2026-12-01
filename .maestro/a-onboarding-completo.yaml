@@ -261,11 +261,22 @@ name: (a) Onboarding completo com as duas opções até o Início
     direction: DOWN
 - assertNotVisible: Boas-vindas
 
-# As quatro abas.
+# As quatro abas. Desde a Fase 5, Estatísticas e Progresso têm conteúdo logo
+# depois do onboarding; o estado vazio só aparece sem nenhuma opção escolhida.
 - tapOn: Estatísticas
-- assertVisible: Ainda sem dados
+- extendedWaitUntil:
+    visible:
+      id: stats-streaks
+    timeout: 10000
+- assertNotVisible:
+    id: stats-empty
 - tapOn: Progresso
-- assertVisible: Sua jornada começa em breve
+- extendedWaitUntil:
+    visible:
+      id: progress-header-pornography
+    timeout: 10000
+- assertNotVisible:
+    id: progress-empty
 - tapOn: Perfil
 - assertVisible: Minhas escolhas
 - tapOn: Início
