@@ -29,7 +29,9 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Bloco A feito em 28/11** (todos os itens ok; duas correções do P13). Resultados na seção
   "Fase 5 · Roteiro aprovado".
 - **Bloco B feito** (29/11): marco real de 14 dias no primeiro desbloqueio depois das 9h e P10 ok.
-- **Próximo: bloco C**, noite de 29/11 → 30/11 (P7b e P9), com a simulação de 6 dias já ativa.
+- **Bloco C feito** (30/11): P7b e os dois casos do P9 ok. **Defeito encontrado:** a celebração
+  pode abrir antes da importação dos eventos do nativo (seção "Bloco C" nos resultados).
+- **Próximo:** corrigir o defeito da ordem na abertura; depois, blocos D, E e F.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -4975,6 +4977,43 @@ fechado), em 30/11 sai só o recomeço e nenhum marco. Sem a quebra, sairia o ma
 **Preparação do bloco C (29/11, 11:45, no cabo):** "Simular uma streak" de 6 dias no conteúdo
 adulto. O nativo recebeu a base 23/11 (`streakBaseDayKey`), sem recomeço agendado. Nenhuma
 celebração ao voltar às abas.
+
+#### Bloco C (noite de 29/11 → 30/11; conferido em 30/11, 21:27 a 21:45, pelo cabo)
+
+- **"Tive uma recaída" na notificação do check-in, com o app fechado:** check-in enviado às
+  21:02:08 e respondido às 21:02:16 (evento `check_in_answered relapse` de 29/11). O nativo
+  guardou a quebra (`seenBreaks` com 29/11).
+- **P7b:** ✅ com a base simulada (23/11), 30/11 seria o marco de 7 dias. O nativo usou a quebra
+  que viu: **nenhuma notificação de marco** (`milestoneSent: false`) e o **recomeço** ("Um novo
+  dia") às **21:26:01**, 3 s depois do único desbloqueio do dia (21:25:58; a tela só acendeu
+  antes, às 00:21, sem desbloqueio). Também na fila: preventiva às 05:12:59 e check-in às
+  21:15:40. A notificação de marco que estava na cortina era a de 29/11 (11:23:21).
+- **P9, primeiro caso (dia seguinte a uma recaída):** ✅ no nativo, só o recomeço e nenhum marco
+  (item acima); no app, depois da importação, conteúdo adulto em **1 dia** e **nenhuma
+  celebração do 1 dia**.
+- **P9, segundo caso (recaída registrada hoje para ontem):** ✅ com "Simular uma streak" de 6
+  dias (início em 24/11, sem marco no dia, o que tira a recaída de 29/11 durante a simulação),
+  "Registrar recaída" → "Ontem": card em **1 dia**, com a mensagem de apoio e "Recaída
+  registrada para ontem · Desfazer", e **nenhuma celebração** (o alcance de 1 dia entrou já
+  celebrado). Desfeitos a recaída (no mesmo dia, pelo card) e a simulação.
+- **Defeito encontrado (ordem na abertura do app):** ao abrir o app em 30/11 apareceu **"Você
+  chegou de novo a 7 dias"**, e não deveria: a sequência simulada (base 23/11) foi quebrada em
+  29/11, antes de chegar aos 7. No banco (cópias de leitura antes e depois de abrir): o
+  alcance de 7 dias da base 23/11 foi gravado e, **no mesmo segundo** (21:28:46), a recaída de
+  29/11 foi importada da fila do nativo. A conferência dos marcos (`useMilestoneCelebrations`)
+  rodou **antes** da importação dos eventos (`useMonitoringSync`), viu uma sequência de 7 dias
+  que já não existia e abriu a celebração. Depois da importação, o alcance foi silenciado
+  (regra de 5.3), mas a tela já estava aberta. **Não depende da simulação:** acontece sempre
+  que o dia de um marco vem logo depois de uma quebra que ainda está só na fila do nativo
+  ("Tive uma recaída" na notificação ou dia reprovado na tela de interrupção, com o app
+  fechado). A correção proposta é fazer a primeira conferência dos marcos, ao abrir e ao
+  voltar do segundo plano, esperar a importação dos eventos do nativo.
+- **O que não deu para desfazer:** a recaída de teste de 29/11 (e o check-in dela), respondida
+  na notificação. Pela regra do app (spec 02), um registro só pode ser desfeito no mesmo dia em
+  que foi feito, e escrever no banco pelo `adb` está fora de questão. Ficam também o alcance de
+  1 dia da sequência que começa nela (silencioso) e os dois avisos reais de app de risco. Os
+  dados do app de desenvolvimento são apagados no bloco E. **Lição para o planejamento de
+  testes:** respostas de teste pela notificação não têm "Desfazer" no dia seguinte.
 
 ## Problemas
 
