@@ -36,9 +36,10 @@ do protótipo continua em `prototype/NOTAS.md`.
   celebração antes da importação".
 - **Bloco D feito** (30/11): P1 pela evidência registrada, P3 de verdade no R2 (v2 → v3) e P4
   no servidor falso.
-- **Bloco E em andamento** (30/11): "Apagar meus dados", P2 e P12 (primeira parte) ok; três
-  fluxos Maestro corrigidos (branch `fase5/fluxos-maestro`). Falta: decisão sobre o "voltar"
-  depois de "Ver o marco" (fluxo h), TalkBack pelo responsável, tempo recuperado em 01/12 e P14.
+- **Bloco E em andamento** (30/11 e 02/12): "Apagar meus dados", P2 e P12 (primeira parte) ok;
+  três fluxos Maestro corrigidos e "Ver o marco" abrindo o detalhe na aba Progresso (branch
+  `fase5/fluxos-maestro`). Falta: TalkBack pelo responsável, a (A) e o fluxo (h) no S22, tempo
+  recuperado e P14.
 - **Próximo:** terminar o bloco E e o bloco F.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
@@ -5079,7 +5080,8 @@ passo a passo do TalkBack (5 minutos em Progresso e Estatísticas) depois do onb
     padrão. Com mais tempo, passou desse ponto e parou adiante: depois de "Ver o marco" na
     celebração, o "voltar" leva à aba de onde a celebração abriu (aqui, o Perfil), e o fluxo
     esperava o Progresso. A spec 04 (5.3) diz que "Ver o marco" "abre o detalhe na aba
-    Progresso". **Decisão pendente com o responsável.**
+    Progresso". **Decisão do responsável (02/12): seguir a spec**, e o fluxo (h) fica como
+    está. Seção "Fase 5 · Correção: 'Ver o marco' na aba Progresso".
 - **P2 (instalação do zero sem internet):** ✅ desinstalado, modo avião ligado (Wi-Fi também
   desligado e nenhuma rede ativa, conferido), APK de desenvolvimento de 25/11 instalado pelo
   `adb`. O JavaScript veio do Metro pelo cabo. Depois do onboarding: no Progresso, os marcos com
@@ -5094,13 +5096,37 @@ passo a passo do TalkBack (5 minutos em Progresso e Estatísticas) depois do onb
   dia, origem `before_start`**, conferido à mão (23 a 29/11: 742 s nos três apps, média de
   ~1,8 min). Nas Estatísticas: "Ponto de partida: 2 min por dia, a média dos 7 dias antes do
   início." Falta conferir amanhã o tempo recuperado do dia completo.
-  - **Tentativa descartada:** na primeira passada, o X não ficou marcado nos vídeos curtos (o
-    toque do Maestro não pegou o item da busca). Acrescentado depois pelo Perfil, o X **não
+  - **Tentativa descartada:** na primeira passada, o X não ficou marcado nos vídeos curtos.
+    **Causa (confirmada no `maestro.log`): toque errado da automação, não defeito do app.**
+    Depois de digitar "X" na busca, o próprio campo de busca passou a ter o texto "X", e o
+    seletor `text: X` + `checked: false` casou com ele: o Maestro tocou no `EditText` "Buscar
+    app", não no item. O app também não deixou de pré-marcar nada: o X não está entre os
+    sugeridos dos vídeos curtos (`SUGGESTED_PACKAGES`), e na segunda passada ficou marcado nas
+    duas listas e foi salvo. Lição para os fluxos: na busca de apps, tocar no item pela
+    `accessibilityText` da caixa de seleção, nunca pelo texto igual ao da busca. Acrescentado
+    depois pelo Perfil, o X **não
     entrou** no ponto de partida (0 min, só Instagram e YouTube). Isso segue a spec (4.4): os
     dias anteriores são lidos uma vez, só dos apps monitorados naquele momento. Refeito com
     "Apagar meus dados" e um onboarding novo, com o X marcado e conferido na tela antes de
     seguir.
 - **Modo avião desligado** às 23:47 (Wi-Fi de volta, rede ativa).
+
+## Fase 5 · Correção: "Ver o marco" na aba Progresso (02/12/2026)
+
+Branch `fase5/fluxos-maestro`. Achado do fluxo (h) no bloco E (seção acima).
+
+- **Antes:** "Ver o marco" trocava a celebração pelo detalhe (`router.replace`), por cima da aba
+  onde a celebração tinha aberto. O "voltar" levava de volta a essa aba (Início ou Perfil).
+- **Agora (spec 04, 5.3, decisão do responsável):** a celebração sai da pilha até a aba
+  Progresso, filtrada na compulsão (`router.dismissTo`), e o detalhe entra por cima dela
+  (`router.push`). O "voltar" cai no Progresso, de qualquer aba. Se a aba não estiver na pilha
+  (abertura pela notificação), o `dismissTo` troca a celebração por ela, com o mesmo resultado.
+- **Testes** (sobre as rotas reais): celebração sobre o Início e sobre o Perfil, e o resumo com
+  mais de dois marcos; nos três, o "voltar" do detalhe cai em `/progress` com a compulsão.
+  Mutação de controle (código antigo): os três falham. 1085 testes no Jest.
+- **No S22:** a conferir depois do TalkBack do responsável, com uma cópia do fluxo (h) sem o
+  `clearState`, para não apagar o onboarding de 30/11 antes da conferência do tempo recuperado.
+  O (h) completo roda depois dela.
 
 ## Fase 5 · Correção: celebração antes da importação do nativo (30/11/2026)
 
