@@ -172,12 +172,32 @@ describe('celebração', () => {
     expect(screen.queryByText('Você chegou a 7 dias')).toBeNull();
   });
 
-  it('"Ver o marco" abre o detalhe', async () => {
+  it('"Ver o marco" abre o detalhe na aba Progresso: "voltar" cai nela, filtrada', async () => {
+    addVideos(8);
     addAdult(7);
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await press('Ver o marco');
     await expectPath('/milestone');
     expect(screen).toHaveSearchParams({ compulsion: 'pornography', day: '7' });
+
+    await act(async () => router.back());
+    await expectPath('/progress');
+    expect(screen).toHaveSearchParams({ compulsion: 'pornography' });
+    expect(await screen.findByTestId('progress-header-pornography')).toBeOnTheScreen();
+    expect(screen.queryByTestId('celebration')).toBeNull();
+  });
+
+  // Roteiro da Fase 5, bloco E (30/11/2026): com a celebração aberta sobre o Perfil,
+  // o "voltar" do detalhe levava ao Perfil, não ao Progresso.
+  it('aberta sobre outra aba (Perfil), "Ver o marco" e "voltar" também caem no Progresso', async () => {
+    addAdult(7);
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await press('Ver o marco');
+    await expectPath('/milestone');
+
+    await act(async () => router.back());
+    await expectPath('/progress');
+    expect(await screen.findByTestId('progress-header-pornography')).toBeOnTheScreen();
   });
 
   it('dois pendentes: um por vez, e "de novo" para o marco já alcançado antes', async () => {
@@ -223,6 +243,8 @@ describe('celebração', () => {
     await press(/^Conteúdo adulto: 14 dias/);
     await expectPath('/milestone');
     expect(screen).toHaveSearchParams({ compulsion: 'pornography', day: '14' });
+    await act(async () => router.back());
+    await expectPath('/progress');
   });
 
   it('fora do dia de marco, nada abre', async () => {

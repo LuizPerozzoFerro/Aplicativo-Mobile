@@ -13,8 +13,15 @@ import { loadCelebrations, type Celebration } from './milestoneData';
 /** Até este número, um por vez; acima, um resumo (spec 04, 5.3). */
 const MAX_ONE_BY_ONE = 2;
 
+/**
+ * "Ver o marco" abre o detalhe na aba Progresso (spec 04, 5.3): a celebração sai
+ * da pilha, a aba Progresso fica por baixo, filtrada na compulsão, e o detalhe
+ * entra por cima dela. Assim o "voltar" do detalhe cai no Progresso, de qualquer
+ * aba (ou da notificação) em que a celebração tenha aberto.
+ */
 function openDetail(item: Celebration): void {
-  router.replace({
+  router.dismissTo({ pathname: '/progress', params: { compulsion: item.compulsionType } });
+  router.push({
     pathname: '/milestone',
     params: { compulsion: item.compulsionType, day: String(item.day) },
   });
