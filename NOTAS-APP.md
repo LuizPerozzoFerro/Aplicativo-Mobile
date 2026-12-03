@@ -38,8 +38,8 @@ do protótipo continua em `prototype/NOTAS.md`.
   no servidor falso.
 - **Bloco E em andamento** (30/11 e 02/12): "Apagar meus dados", P2 e P12 (primeira parte) ok;
   três fluxos Maestro corrigidos e "Ver o marco" abrindo o detalhe na aba Progresso (branch
-  `fase5/fluxos-maestro`). Falta: TalkBack pelo responsável, a (A) e o fluxo (h) no S22, tempo
-  recuperado e P14.
+  `fase5/fluxos-maestro`, conferido no S22). TalkBack ok pelo responsável (02/12). Falta: tempo
+  recuperado, o fluxo (h) completo e P14.
 - **Próximo:** terminar o bloco E e o bloco F.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
@@ -5110,6 +5110,10 @@ passo a passo do TalkBack (5 minutos em Progresso e Estatísticas) depois do onb
     "Apagar meus dados" e um onboarding novo, com o X marcado e conferido na tela antes de
     seguir.
 - **Modo avião desligado** às 23:47 (Wi-Fi de volta, rede ativa).
+- **TalkBack pelo responsável** (02/12, cerca de 5 minutos, com a fala de verdade, que o bloco A
+  não conseguiu observar): Progresso (filtro, cabeçalho, linha do tempo e detalhe) e
+  Estatísticas (as duas compulsões, os gráficos e o tempo recuperado). ✅ "Tudo lido certo,
+  nada estranho." TalkBack desligado depois, conferido pelo `adb`.
 
 ## Fase 5 · Correção: "Ver o marco" na aba Progresso (02/12/2026)
 
@@ -5124,9 +5128,24 @@ Branch `fase5/fluxos-maestro`. Achado do fluxo (h) no bloco E (seção acima).
 - **Testes** (sobre as rotas reais): celebração sobre o Início e sobre o Perfil, e o resumo com
   mais de dois marcos; nos três, o "voltar" do detalhe cai em `/progress` com a compulsão.
   Mutação de controle (código antigo): os três falham. 1085 testes no Jest.
-- **No S22:** a conferir depois do TalkBack do responsável, com uma cópia do fluxo (h) sem o
-  `clearState`, para não apagar o onboarding de 30/11 antes da conferência do tempo recuperado.
-  O (h) completo roda depois dela.
+- **No S22 (02/12, 23:40 a 23:47, pelo cabo):** ✅ cópia do fluxo (h) sem o `clearState` (fora
+  do repositório), para não apagar o onboarding de 30/11 antes da conferência do tempo
+  recuperado. "Simular uma streak" de 7 dias no conteúdo adulto (real: 5 dias, base 27/11); a
+  celebração "Você chegou a 7 dias" abriu **sobre o Perfil**; "Ver o marco" abriu o detalhe e o
+  "voltar" **caiu no Progresso filtrado no conteúdo adulto** ("Próximo marco: 14 dias").
+  "Desfazer a simulação": banco idêntico à foto de leitura de antes, menos o contador interno
+  dos alcances (`sqlite_sequence` 5 → 8) e um evento importado do nativo (abaixo);
+  configuração do nativo idêntica; registro da simulação vazio. O (h) completo roda depois da
+  conferência do tempo recuperado.
+- **Efeito da simulação no nativo (não é defeito):** com a base simulada, hoje virou o dia 7, e
+  o nativo enviou a notificação real de marco ("Um novo marco", neutra na tela bloqueada) às
+  23:45:29, com `milestoneSent: true`. O "Desfazer" não tira a notificação da cortina, e o
+  `milestoneSent` fica até o fim do dia (sem efeito: hoje não é dia de marco de verdade).
+  Quem usar a ferramenta num dia sem marco real deve esperar essa notificação.
+- **Maestro na tela de conferência:** com duas compulsões, a tela voltou ao topo logo depois da
+  rolagem do Maestro, duas vezes, e o toque no chip falhou (pela rolagem do `adb`, a tela fica
+  parada). Contornado seguindo da tela já posicionada. Fica a observar se o (h) completo também
+  tropeçar nisso.
 
 ## Fase 5 · Correção: celebração antes da importação do nativo (30/11/2026)
 
