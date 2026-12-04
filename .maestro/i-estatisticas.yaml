@@ -62,11 +62,12 @@ name: (i) Estatísticas sem dados e com dados
     visible: 'Hoje: recaída registrada.'
     timeout: 10000
 
+# A aba guarda a rolagem da primeira visita: volta ao topo das sequências.
 - tapOn: Estatísticas
-- extendedWaitUntil:
-    visible:
-      id: stats-streaks
-    timeout: 10000
+- scrollUntilVisible:
+    element: 'Atual: 0 dias'
+    direction: UP
+    timeout: 30000
 - assertVisible: 'Atual: 0 dias'
 - assertVisible: 'Maior: 3 dias'
 - assertVisible: 1 recaída registrada

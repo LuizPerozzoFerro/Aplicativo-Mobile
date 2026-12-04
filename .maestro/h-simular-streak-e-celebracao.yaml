@@ -18,12 +18,15 @@ name: (h) Simular uma streak, celebração e desfazer
     element: Monitoramento \(base\)
     direction: DOWN
 - tapOn: Monitoramento \(base\)
+# A tela de conferência é longa: os 20 s padrão da rolagem não bastam no S22.
 - scrollUntilVisible:
     element: Simular uma streak
     direction: DOWN
+    timeout: 60000
 - scrollUntilVisible:
     element: Simular streak de .*
     direction: DOWN
+    timeout: 30000
 - tapOn: 7 dias
 - tapOn: Simular streak de 7 dias
 - extendedWaitUntil:
@@ -70,6 +73,7 @@ name: (h) Simular uma streak, celebração e desfazer
 - scrollUntilVisible:
     element: Desfazer a simulação
     direction: DOWN
+    timeout: 60000
 - tapOn: Desfazer a simulação
 - extendedWaitUntil:
     visible: Simulação desfeita.*
