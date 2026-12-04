@@ -199,6 +199,32 @@ export function getTriggerHours(ranges: readonly TimeRange[]): boolean[] {
 // ---------------------------------------------------------------------------
 // Alertas
 
+/**
+ * Início do histórico dos avisos por notificação (spec 04, 5.8 e 5.9): a
+ * migração `0010`, que criou a `monitoring_alerts` (o `when` dela no journal
+ * do Drizzle, 26/11/2026, 17:15). Antes dela, os avisos eram descartados na
+ * importação. Um teste confere o valor contra o journal.
+ */
+export const MONITORING_ALERTS_HISTORY_START = new Date(1795724133045);
+
+/**
+ * A contagem dos avisos por notificação pode estar incompleta: o app começou a
+ * acompanhar a compulsão antes do histórico dos avisos (decisão do responsável
+ * na revisão do P14, 04/12/2026). Vale o dia do "Começar", não o início
+ * declarado da streak ("há N dias" volta o `startedAt`), como em
+ * `planMilestoneReaches`. No próprio dia do início do histórico não dá para
+ * saber a ordem: na dúvida, avisa.
+ */
+export function isAlertHistoryPartial(
+  compulsion: { readonly startedAt: Date; readonly initialStreakDays: number | null },
+  historyStart: Date = MONITORING_ALERTS_HISTORY_START,
+): boolean {
+  const began = toDayKey(
+    addCalendarDays(startOfDay(compulsion.startedAt), compulsion.initialStreakDays ?? 0),
+  );
+  return began <= toDayKey(historyStart);
+}
+
 /** Quantos instantes caem em cada hora local (0 a 23). */
 export function countByHour(instants: readonly Date[]): number[] {
   const counts = new Array<number>(HOURS_PER_DAY).fill(0);

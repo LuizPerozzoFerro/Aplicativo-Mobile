@@ -8,7 +8,9 @@ import {
   getStreakStats,
   getTriggerHours,
   getWeeklyUsage,
+  isAlertHistoryPartial,
   listUsageApps,
+  MONITORING_ALERTS_HISTORY_START,
   splitMinutes,
   summarizeCheckIns,
   summarizeEmergency,
@@ -176,6 +178,37 @@ describe('alertas', () => {
     expect(
       summarizeInterruptions(['home', 'emergency', 'continue', 'ignore_today', 'continue', null]),
     ).toEqual({ total: 6, respected: 2, ignored: 3, unanswered: 1 });
+  });
+});
+
+describe('histórico dos avisos por notificação', () => {
+  // Início do histórico: 26/11/2026, 17:15 local (a migração 0010).
+  const partial = (startedAt: Date, initialStreakDays: number | null = 0) =>
+    isAlertHistoryPartial({ startedAt, initialStreakDays });
+
+  it('começa em 26/11/2026, 17:15 local', () => {
+    expect(MONITORING_ALERTS_HISTORY_START).toEqual(new Date(2026, 10, 26, 17, 15, 33, 45));
+  });
+
+  it('quem começou antes do histórico vê a nota; quem começou depois, não', () => {
+    expect(partial(new Date(2026, 10, 11, 9, 0))).toBe(true);
+    expect(partial(new Date(2026, 10, 25, 23, 59))).toBe(true);
+    expect(partial(new Date(2026, 10, 27, 0, 0))).toBe(false);
+    expect(partial(new Date(2027, 2, 1, 10, 0))).toBe(false);
+  });
+
+  it('no próprio dia do início do histórico, na dúvida, mostra a nota', () => {
+    expect(partial(new Date(2026, 10, 26, 8, 0))).toBe(true);
+    expect(partial(new Date(2026, 10, 26, 23, 0))).toBe(true);
+  });
+
+  it('vale o dia do "Começar", não o início declarado da streak', () => {
+    // "Sem recair há 400 dias" numa instalação de 2027: começou nesta versão.
+    expect(partial(new Date(2026, 0, 25, 0, 0), 400)).toBe(false);
+    // "Há 3 dias" no onboarding de 22/11: começou antes do histórico.
+    expect(partial(new Date(2026, 10, 19, 0, 0), 3)).toBe(true);
+    // Moderação (sem dias declarados): o próprio início.
+    expect(partial(new Date(2026, 10, 20, 9, 0), null)).toBe(true);
   });
 });
 

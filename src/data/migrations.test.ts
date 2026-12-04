@@ -1,3 +1,5 @@
+import { MONITORING_ALERTS_HISTORY_START } from '@/domain/statistics';
+
 import { migrations as bundledMigrations, runMigrations } from './migrations';
 import { createRepositories } from './repositories';
 import {
@@ -79,6 +81,13 @@ describe('migrações', () => {
     expect(bundledMigrations.journal.entries.map((entry) => entry.tag)).toEqual(
       fromDisk.journal.entries.map((entry) => entry.tag),
     );
+  });
+
+  it('o início do histórico dos avisos (Estatísticas) é o da migração 0010', () => {
+    const entry = loadMigrationBundle().journal.entries.find(
+      (item) => item.tag === '0010_fase5_monitoring_alerts',
+    );
+    expect(entry?.when).toBe(MONITORING_ALERTS_HISTORY_START.getTime());
   });
 
   it('as migrações criam as tabelas da 001, da 002, da 005 e da 0007 à 0010, a coluna do início informado (003), a resposta anterior do check-in (004) e a conferência dos marcos (0008)', async () => {

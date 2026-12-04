@@ -131,6 +131,7 @@ Preencher e manter atualizado na Fase 2.
 | Instalar dependências | `npm install` (novas bibliotecas: `npx expo install <pacote>`) |
 | Gerar o projeto Android (`android/`) | `npm run android:prebuild` (com `APP_ENV=preview` ou `production` para as outras variantes) |
 | Build local de desenvolvimento (Android) | `npm run android:install` (com limite de tempo e reinício do `adb`; exige caminhos longos ligados e CMake 3.31.6 no SDK: `NOTAS-APP.md`, AP1) |
+| Build local de prévia (Android) | `APP_ENV=preview npm run android:prebuild` e `cd android && gradlew.bat assembleRelease` (~17 min; APK em `android/app/build/outputs/apk/release/`), depois `npm run check:manifest`. Pelo Bash, chamar o `gradlew.bat` pelo caminho completo. No fim, `npm run android:prebuild` para voltar ao development (`NOTAS-APP.md`, Fase 5, bloco F) |
 | Iniciar servidor de desenvolvimento | `npx expo start --dev-client --port 8081`, desacoplado, e depois `adb reverse tcp:8081 tcp:8081` (refazer após reinstalar ou reiniciar) |
 | Abrir o app no Metro pelo cabo | `adb shell am start -a android.intent.action.VIEW -d "quedo-dev://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" br.com.quedo.app.dev` |
 | Verificar tipos | `npm run typecheck` |
