@@ -61,11 +61,9 @@ name: (h) Simular uma streak, celebração e desfazer
     timeout: 10000
 - assertVisible: 'Próximo marco: 14 dias'
 
-# Desfazer: volta aos 3 dias do início.
+# Desfazer: volta aos 3 dias do início. A aba Perfil guarda a rolagem da
+# primeira visita: vai direto à ferramenta.
 - tapOn: Perfil
-- extendedWaitUntil:
-    visible: Minhas escolhas
-    timeout: 10000
 - scrollUntilVisible:
     element: Monitoramento \(base\)
     direction: DOWN
