@@ -5,7 +5,7 @@ do protótipo continua em `prototype/NOTAS.md`.
 
 ---
 
-## Onde paramos (26/11/2026)
+## Onde paramos (04/12/2026)
 
 - **Fase 4 concluída e revisada** (PRs #21 a #33); documentos fechados no planejamento
   (PR #34: doc 01 v0.11, doc 02 v0.9, spec 03 v0.3, relatório 01 v0.5).
@@ -36,11 +36,14 @@ do protótipo continua em `prototype/NOTAS.md`.
   celebração antes da importação".
 - **Bloco D feito** (30/11): P1 pela evidência registrada, P3 de verdade no R2 (v2 → v3) e P4
   no servidor falso.
-- **Bloco E em andamento** (30/11 e 02/12): "Apagar meus dados", P2 e P12 (primeira parte) ok;
-  três fluxos Maestro corrigidos e "Ver o marco" abrindo o detalhe na aba Progresso (branch
-  `fase5/fluxos-maestro`, conferido no S22). TalkBack ok pelo responsável (02/12). Falta: tempo
-  recuperado, o fluxo (h) completo e P14.
-- **Próximo:** terminar o bloco E e o bloco F.
+- **Bloco E** (30/11 e 02/12): "Apagar meus dados", P2 e P12 (primeira parte) ok; três fluxos
+  Maestro corrigidos e "Ver o marco" abrindo o detalhe na aba Progresso (PR #52). TalkBack ok
+  pelo responsável (02/12).
+- **Fim do bloco E e bloco F feitos** (04/12, branch `fase5/blocos-e-f`): tempo recuperado
+  conferido à mão, fluxo (h) completo, página dos textos do P14 e prévia instalada do zero em
+  modo avião. Seção "Fechamento da Fase 5": critérios de aceite com a evidência de cada um.
+- **Próximo:** leitura do P14 pelo responsável; depois, a fase vai à revisão no chat de
+  planejamento.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -311,6 +314,51 @@ resumo geral de `dumpsys batterystats` desde 18:43 de 21/11. Comparar com o prot
 cache frio, terminou em 64 s com 5 suítes falhando; as duas seguintes, sem mudar nada,
 passaram inteiras (784 testes, 17 s). Esta branch só muda documentação. As falhas não foram
 capturadas; se voltarem, rodar `npm test -- --runInBand` e registrar quais suítes caem.
+
+## Fechamento da Fase 5: critérios de aceite (04/12/2026)
+
+### Critérios de aceite (spec 04, seção 8)
+
+| Critério | Situação | Evidência |
+|---|---|---|
+| Catálogo validado, embutido, em cache e atualizado do R2, com a fonte no repositório | ok | Passo 1 (PR #36): validação, catálogo embutido, cache em `content_catalog` e fonte em `content/catalog.pt-BR.json`. P3 de verdade no R2 (bloco D, PR #49): v2 → v3 no S22. P4: catálogo inválido ignorado. P2: textos do catálogo embutido sem internet, no development (bloco E) e na prévia instalada do zero (bloco F) |
+| Hospedagem no R2 com publicação sem credenciais no repositório; produção impedida de usar `r2.dev` | ok | Passo 2 (PR #37): `content:publish` com a credencial no Gerenciador de Credenciais do Windows; nada de `.wrangler/` nem `.env` no repositório. Barreira no `app.config.ts` e no app (`resolveContentBaseUrl`), com testes; no bloco F, `expo config` e `expo prebuild` de produção com o `r2.dev` recusados |
+| Marcos com alcance, desbloqueio permanente, celebração (inclusive "de novo") e as regras de início com N dias e primeira abertura | ok | Passo 3 (PR #38), com Jest. P1 (primeira abertura sem chuva de celebrações, passo 3 no S22), P5 e P7 ("Você chegou de novo a 7 dias", vídeo disponível na quebra) no bloco A. Celebrações reais: 14 dias (29/11) e duas pendentes, uma de cada vez (04/12). Correções nos PRs #48 e #50 (celebração só depois da importação) e #52 ("Ver o marco" na aba Progresso) |
+| Aba Progresso completa, com o card do Início abrindo a aba filtrada | ok | Passo 3 (PR #38). P6 no bloco A; fluxo Maestro (g); TalkBack pelo responsável (02/12) |
+| Vídeos com `expo-video`, selo de IA e estados de erro, sem permissão nova | ok, com a decisão de 23/11 | Passo 4 (PR #39). Selo no vídeo de 3 dias de B (P5, bloco A); "sem internet" no P2 (blocos E e F); vídeo tocando pelo `r2.dev` no development e na prévia. Permissões: a `WAKE_LOCK` do ExoPlayer bloqueada; a `ACCESS_NETWORK_STATE` liberada pelo responsável (23/11), sem pedido ao usuário. `check:manifest` ok nas três variantes |
+| Notificação de marco no nativo, com as regras da 5.5, a quebra vista pelo nativo e vetores compartilhados | ok | Passo 5 (PR #40): vetores do dia de marco (17) em Jest e JUnit; mutações pegas nos dois lados. Marco real às 9h com o app fechado (bloco B, 29/11) e no primeiro desbloqueio depois das 9h (04/12, 19:18:34). P7b e P9 (bloco C): o nativo usou a quebra que viu. P8 (bloco A): só a versão neutra na tela bloqueada |
+| Histórico de uso por hora e app, com os dias anteriores do sistema e importação idempotente | ok | Passo 6 (PR #41): importação idempotente numa transação, com Jest. No S22: dias anteriores lidos do Android (passo 6 e P12 da instalação nova). P10 (bloco B): totais por dia e por app batem com o "Tempo de uso" do Android |
+| Ponto de partida e tempo recuperado | ok | Passo 6 (PR #41) e passo 7 (PR #43), com Jest (as duas origens). P12: ponto de partida de 2 min por dia, origem "antes do início", conferido à mão (bloco E); tempo recuperado de 6 min no total e na semana, conferido à mão com 01 a 03/12 (04/12) |
+| Aba Estatísticas completa, com cálculos em `src/domain/` testados e os avisos de monitoramento gravados | ok | Passo 7 (PR #43). P10, P11 e P13 (blocos A e B); aviso real de app de risco gravado em `monitoring_alerts` (bloco A); fluxo (i); TalkBack pelo responsável |
+| Migração testada em Jest e no aparelho sobre o banco existente | ok | `0007` (passo 1: 8 migrações no S22, dados preservados), `0008` (passo 3: 8 → 9, nenhuma linha perdida), `0009` e `0010` (passo 7: 11 migrações aplicadas sobre o banco com dados). Testes de migração no Jest, inclusive "preserva todas as linhas" |
+| Ferramentas de teste ausentes em prévia e produção | ok | Prévia instalada no S22 (bloco F): sem "Monitoramento (base)" nem "Componentes" no Perfil, não depurável. A produção usa o mesmo caminho de código (`variant.environment` diferente de `development`), como aceito na Fase 4 |
+| Roteiro P1 a P15 executado com o responsável | ok, falta a leitura do P14 | Tabela abaixo |
+| `lint`, `typecheck` e `test` no CI; `NOTAS-APP.md` atualizado | ok | CI verde nos PRs #36 a #52; o desta branch, ao abrir o PR. Este registro |
+
+### Roteiro P1 a P15 (spec 04, seção 7)
+
+| # | Situação | Onde |
+|---|---|---|
+| P1 | ✅ | Bloco D, pela evidência do passo 3 (sem chuva de celebrações) e do passo 6 (dias anteriores) |
+| P2 | ✅ | Bloco E (development, modo avião) e bloco F (prévia instalada do zero, modo avião) |
+| P3 | ✅ | Passo 1 (servidor falso) e bloco D (R2 de verdade, v2 → v3) |
+| P4 | ✅ | Passo 1 e bloco D (servidor falso) |
+| P5 | ✅ | Bloco A, com o selo de IA; fluxo (h) |
+| P6 | ✅ | Bloco A |
+| P7 | ✅ | Bloco A |
+| P7b | ✅ | Bloco C |
+| P8 | ✅ | Bloco A |
+| P9 | ✅ | Bloco C, os dois casos |
+| P10 | ✅ | Bloco B (dia sem telas de interrupção) |
+| P11 | ✅ | Bloco A |
+| P12 | ✅ | Bloco E (ponto de partida) e 04/12 (tempo recuperado) |
+| P13 | ✅ | Bloco A (tema claro e fonte no máximo) e TalkBack pelo responsável (02/12) |
+| P14 | ⏳ | Página "Textos da Fase 5" enviada em 04/12; falta a leitura do responsável |
+| P15 | ✅ | Bloco F |
+
+**A levar ao planejamento (spec 04):** a 5.8 fala de vitórias de uma origem só; o passo 7 contou
+as duas (decisão do responsável no PR #43). As interpretações "a confirmar" de cada passo estão
+nas seções dos passos 1 a 7.
 
 ## Fechamento da Fase 4: critérios de aceite e roteiro (21 e 22/11/2026)
 
@@ -5114,6 +5162,86 @@ passo a passo do TalkBack (5 minutos em Progresso e Estatísticas) depois do onb
   não conseguiu observar): Progresso (filtro, cabeçalho, linha do tempo e detalhe) e
   Estatísticas (as duas compulsões, os gráficos e o tempo recuperado). ✅ "Tudo lido certo,
   nada estranho." TalkBack desligado depois, conferido pelo `adb`.
+
+#### Bloco E, fim (04/12, 19:15 a 19:35, pelo cabo; branch `fase5/blocos-e-f`)
+
+- **Marcos de verdade ao abrir (antes da conferência):** com o onboarding de 30/11, o S22 ficou
+  sem abrir o Quedo Dev até 04/12. Às 19:18:20 o primeiro desbloqueio do dia; às 19:18:34 o
+  nativo enviou a notificação de marco ("Um novo marco", neutra), como na regra do primeiro
+  desbloqueio depois das 9h. Ao abrir, **duas celebrações, uma de cada vez** (vídeos curtos,
+  3 dias; conteúdo adulto, 7 dias), fechadas com "Fechar". ✅ Comportamento previsto (5.3 e 5.5).
+- **P12, tempo recuperado:** ✅ nas Estatísticas, vídeos curtos: **"6 min desde o início"** e
+  **"6 min nos últimos 7 dias"**, com "Ponto de partida: 2 min por dia, a média dos 7 dias antes
+  do início." Conferido pelo Maestro (print fora do repositório).
+  - **Conta à mão:** início em 30/11, 23:24; hoje 04/12. Contam os dias completos depois do dia
+    do início e antes de hoje: 01, 02 e 03/12, todos com histórico (`usage_history_days`, cópia
+    só de leitura do banco). Uso de Instagram, X e YouTube nesses dias: **0 min** (nenhuma linha
+    em `app_usage_hourly` desde 30/11). Cada dia rende 2 − 0 = 2 min: **3 × 2 = 6 min**. A
+    semana (dias desde 27/11) tem os mesmos três dias: **6 min**.
+  - **Do lado do Android:** `dumpsys usagestats` dá tempo de uso 00:00 nos três apps; o
+    Instagram só aparece com um "último uso" em 02/12, 22:29, sem tempo visível. Bate com o
+    zero.
+- **Fluxo (h) completo (apaga os dados):** primeira passada parou na segunda visita ao Perfil:
+  a aba guarda a rolagem da primeira visita, e "Minhas escolhas" ficou acima da tela. Corrigido
+  (vai direto à rolagem até "Monitoramento (base)") e **passou inteiro às 19:31**: celebração de
+  7 dias, "Ver o marco" com o "voltar" no Progresso filtrado ("Próximo marco: 14 dias"),
+  "Desfazer a simulação" e a volta aos 3 dias. O S22 ficou com os dados de teste do
+  `onboarding-curto` (só conteúdo adulto, 3 dias).
+- **P14:** página "Textos da Fase 5" (privada, link enviado ao responsável no chat) com todos os
+  textos novos desde o começo da fase (PR #35) até o PR #52, comparados por chave: **159 textos
+  que o usuário vê** (Início 1, notificação de marco 2, Progresso 44, Estatísticas 112) e **45
+  só do development**, em seção separada. Nenhum texto antigo mudou nem foi removido. Os textos
+  do catálogo (marcos e vídeos) ficaram fora: o catálogo atual é de teste. Aguardando a leitura
+  do responsável.
+
+#### Bloco F (04/12, 19:35 a 20:40, pelo cabo)
+
+- **Produção apontando para o `r2.dev`: ✅ recusada.**
+  - `APP_ENV=production CONTENT_BASE_URL=<o r2.dev> npx expo config` termina com "A produção
+    não pode usar o endereço de teste do R2 (r2.dev)…".
+  - O `expo prebuild` de produção com o mesmo endereço também para nesse erro, antes de mexer na
+    pasta `android/` (continuou `br.com.quedo.app.dev`).
+  - Sem endereço, o `expo config` da produção sai sem `contentBaseUrl` (só o catálogo embutido).
+- **Build de prévia:**
+  - `APP_ENV=preview npm run android:prebuild` (`applicationId 'br.com.quedo.app.preview'`) e
+    `gradlew.bat assembleRelease`: **BUILD SUCCESSFUL em 16 min 58 s**, APK de 98 MB.
+  - **`check:manifest`: OK** nos três manifestos mesclados do release.
+  - **No APK** (`aapt2 dump badging`):
+    - pacote `br.com.quedo.app.preview` e **não depurável**;
+    - permissões só da lista (com `ACCESS_NETWORK_STATE`, decisão de 23/11, e sem `WAKE_LOCK`);
+    - `assets/app.config` com `environment: preview` e o `r2.dev` no `contentBaseUrl`.
+  - **Tropeço do comando:** chamado pelo Bash, o `cmd.exe /c "gradlew.bat …"` não achou o
+    `gradlew.bat` na pasta atual. Com o caminho completo do `gradlew.bat`, funcionou.
+  - O Metro caiu durante o build (AP5), reiniciado no fim.
+- **P2 na prévia, instalada do zero em modo avião: ✅**
+  - **Antes:** a prévia não estava instalada (só o `.dev`). Modo avião ligado pelo responsável
+    e conferido pelo `adb`: `airplane_mode_on` 1, Wi-Fi desligado pelo modo avião, "Active
+    default network: none".
+  - APK instalado pelo `adb`, sem rede. Primeira abertura e onboarding pelo Maestro (o mesmo
+    do `onboarding-curto`: conteúdo adulto, 3 dias): boas-vindas sem erro.
+  - **Progresso:** "Marco de teste A: 1 dia · Alcançado", "3 dias · Alcançado", "7 dias ·
+    Próximo", 14 e 30 "Ainda não alcançado". Sem rede e instalada do zero, os textos só podem
+    vir do catálogo embutido. A tela de conferência não existe na prévia, então não há a linha
+    "Catálogo em uso".
+  - **Vídeo do marco de 3 dias:** "Não foi possível carregar o vídeo. Confira a sua conexão e
+    tente de novo.", com "Tentar de novo" e "Voltar".
+  - **Ferramentas de teste ausentes: ✅** o Perfil termina em "Apagar meus dados", sem
+    "Monitoramento (base)" e sem "Componentes".
+  - **Observação da automação:** o aviso "Ative o acompanhamento" não apareceu. O `launchApp`
+    do Maestro concede todas as permissões por padrão (a de notificações estava `granted=true`),
+    então não havia o que avisar. Não é defeito do app.
+- **Conteúdo pelo `r2.dev` com internet: ✅** modo avião desligado pelo responsável e Wi-Fi
+  conectado (rede ativa conferida). O vídeo do marco de 3 dias tocou na prévia: "Vídeo de teste ·
+  A · 3 dias" em 3 s, sem selo de IA (este vídeo não é marcado), sem indicador de carga e sem
+  erro. A sessão de mídia do `expo-video` aparece para `br.com.quedo.app.preview`. O único
+  endereço de conteúdo da prévia é o `r2.dev`.
+- **Depois:**
+  - **prévia desinstalada**, para o check-in das 21h dela não chegar junto com o do
+    development; ela só tinha os dados de teste criados no bloco;
+  - `npm run android:prebuild` de desenvolvimento: `android/` de volta a
+    `br.com.quedo.app.dev`;
+  - Metro reiniciado e `adb reverse tcp:8081` refeito.
+- Fluxos temporários e prints fora do repositório.
 
 ## Fase 5 · Correção: "Ver o marco" na aba Progresso (02/12/2026)
 
