@@ -40,10 +40,10 @@ do protótipo continua em `prototype/NOTAS.md`.
   Maestro corrigidos e "Ver o marco" abrindo o detalhe na aba Progresso (PR #52). TalkBack ok
   pelo responsável (02/12).
 - **Fim do bloco E e bloco F feitos** (04/12, branch `fase5/blocos-e-f`): tempo recuperado
-  conferido à mão, fluxo (h) completo, página dos textos do P14 e prévia instalada do zero em
-  modo avião. Seção "Fechamento da Fase 5": critérios de aceite com a evidência de cada um.
-- **Próximo:** leitura do P14 pelo responsável; depois, a fase vai à revisão no chat de
-  planejamento.
+  conferido à mão, fluxo (h) completo, P14 aprovado pelo responsável (com uma correção, feita
+  no PR #53) e prévia instalada do zero em modo avião. Seção "Fechamento da Fase 5": critérios
+  de aceite com a evidência de cada um.
+- **Próximo:** revisão e merge do PR #53; depois, a fase vai à revisão no chat de planejamento.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -332,7 +332,7 @@ capturadas; se voltarem, rodar `npm test -- --runInBand` e registrar quais suít
 | Aba Estatísticas completa, com cálculos em `src/domain/` testados e os avisos de monitoramento gravados | ok | Passo 7 (PR #43). P10, P11 e P13 (blocos A e B); aviso real de app de risco gravado em `monitoring_alerts` (bloco A); fluxo (i); TalkBack pelo responsável |
 | Migração testada em Jest e no aparelho sobre o banco existente | ok | `0007` (passo 1: 8 migrações no S22, dados preservados), `0008` (passo 3: 8 → 9, nenhuma linha perdida), `0009` e `0010` (passo 7: 11 migrações aplicadas sobre o banco com dados). Testes de migração no Jest, inclusive "preserva todas as linhas" |
 | Ferramentas de teste ausentes em prévia e produção | ok | Prévia instalada no S22 (bloco F): sem "Monitoramento (base)" nem "Componentes" no Perfil, não depurável. A produção usa o mesmo caminho de código (`variant.environment` diferente de `development`), como aceito na Fase 4 |
-| Roteiro P1 a P15 executado com o responsável | ok, falta a leitura do P14 | Tabela abaixo |
+| Roteiro P1 a P15 executado com o responsável | ok | Tabela abaixo |
 | `lint`, `typecheck` e `test` no CI; `NOTAS-APP.md` atualizado | ok | CI verde nos PRs #36 a #52; o desta branch, ao abrir o PR. Este registro |
 
 ### Roteiro P1 a P15 (spec 04, seção 7)
@@ -353,7 +353,7 @@ capturadas; se voltarem, rodar `npm test -- --runInBand` e registrar quais suít
 | P11 | ✅ | Bloco A |
 | P12 | ✅ | Bloco E (ponto de partida) e 04/12 (tempo recuperado) |
 | P13 | ✅ | Bloco A (tema claro e fonte no máximo) e TalkBack pelo responsável (02/12) |
-| P14 | ⏳ | Página "Textos da Fase 5" enviada em 04/12; falta a leitura do responsável |
+| P14 | ✅ | Página "Textos da Fase 5", aprovada pelo responsável em 04/12, com uma correção (nota do histórico dos avisos) |
 | P15 | ✅ | Bloco F |
 
 **A levar ao planejamento (spec 04):** a 5.8 fala de vitórias de uma origem só; o passo 7 contou
@@ -5191,8 +5191,27 @@ passo a passo do TalkBack (5 minutos em Progresso e Estatísticas) depois do onb
   textos novos desde o começo da fase (PR #35) até o PR #52, comparados por chave: **159 textos
   que o usuário vê** (Início 1, notificação de marco 2, Progresso 44, Estatísticas 112) e **45
   só do development**, em seção separada. Nenhum texto antigo mudou nem foi removido. Os textos
-  do catálogo (marcos e vídeos) ficaram fora: o catálogo atual é de teste. Aguardando a leitura
-  do responsável.
+  do catálogo (marcos e vídeos) ficaram fora: o catálogo atual é de teste.
+- **P14 aprovado pelo responsável (04/12), com uma correção:**
+  - **O pedido:** "Os avisos por notificação são contados a partir desta versão do app." só
+    aparece quando o início da compulsão é anterior ao início do histórico dos avisos (quem
+    começou antes da Fase 5). "Ignorados" fica como está.
+  - **Início do histórico:** o `when` da migração `0010` no journal do Drizzle (26/11/2026,
+    17:15), a que criou a `monitoring_alerts`. Fica em `MONITORING_ALERTS_HISTORY_START`
+    (`src/domain/statistics.ts`), e um teste em `migrations.test.ts` confere o valor contra o
+    journal. Sem migração nova: o banco não guarda quando a `0010` foi aplicada em cada
+    aparelho. No S22, ela entrou em 26/11 às 17:36, minutos depois.
+  - **Início da compulsão:** o dia do "Começar" (`startedAt` mais os "há N dias"), como em
+    `planMilestoneReaches`. O `startedAt` volta N dias; por ele, quem instalasse em 2027
+    com "sem recair há 400 dias" veria a nota sem motivo.
+  - **No próprio dia 26/11** não dá para saber a ordem: a nota aparece (na dúvida, avisa).
+  - **Na prática:** só aparece em aparelhos com dados de antes de 26/11 (o S22 do
+    responsável); todo usuário real começa depois.
+  - **Testes:** a regra no domínio (antes, depois, o mesmo dia, "há N dias" e moderação), a
+    data contra o journal e a tela, com e sem a nota. Mutação de controle (nota sempre
+    visível): pega.
+  - **Não conferido no S22:** os dados atuais do S22 são de teste e começaram hoje, então a
+    nota não deve aparecer lá; fica para a próxima vez que o app abrir pelo Metro.
 
 #### Bloco F (04/12, 19:35 a 20:40, pelo cabo)
 

@@ -537,9 +537,11 @@ function RiskAppsCard({ stats }: { stats: AbstinenceStats }) {
         {t('riskApps.notifications', { count: stats.notifications })}
       </Text>
       <InterruptionLines summary={stats.interruptions} />
-      <Text variant="caption" color="textMuted">
-        {t('riskApps.historyNote')}
-      </Text>
+      {stats.alertHistoryPartial ? (
+        <Text variant="caption" color="textMuted">
+          {t('riskApps.historyNote')}
+        </Text>
+      ) : null}
       {any ? (
         <>
           <Text variant="bodyStrong">{t('riskApps.hoursTitle')}</Text>
