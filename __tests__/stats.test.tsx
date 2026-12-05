@@ -324,6 +324,29 @@ describe('aba Estatísticas', () => {
     expect(screen.queryByTestId('stats-no-access')).toBeNull();
   });
 
+  const HISTORY_NOTE = 'Os avisos por notificação são contados a partir desta versão do app.';
+
+  it('quem começou já com o histórico dos avisos não vê a nota sobre ele', async () => {
+    // O histórico dos avisos começou em 26/11/2026; este começou há 2 dias.
+    addAdult(2);
+    await renderRouter(APP_DIR, { initialUrl: '/stats' });
+    const risk = await card('stats-risk-apps');
+    expect(risk.getByText('Nenhum aviso por notificação')).toBeOnTheScreen();
+    expect(risk.queryByText(HISTORY_NOTE)).toBeNull();
+  });
+
+  it('quem começou antes do histórico dos avisos vê a nota sobre ele', async () => {
+    // "Começar" em 01/11/2026, antes da Fase 5.
+    const adult = mockRepositories.compulsions.add({
+      type: 'pornography',
+      startedAt: new Date(2026, 10, 1, 9, 0),
+    });
+    mockRepositories.compulsions.setInitialStreakDays(adult.id, 0);
+    await renderRouter(APP_DIR, { initialUrl: '/stats' });
+    const risk = await card('stats-risk-apps');
+    expect(risk.getByText(HISTORY_NOTE)).toBeOnTheScreen();
+  });
+
   it('com duas compulsões, filtra pelos chips; a seção geral fica nas duas', async () => {
     addVideos(4);
     addAdult(12);

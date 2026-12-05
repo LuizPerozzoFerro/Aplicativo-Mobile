@@ -13,6 +13,7 @@ import {
   getStreakStats,
   getTriggerHours,
   getWeeklyUsage,
+  isAlertHistoryPartial,
   listUsageApps,
   summarizeCheckIns,
   summarizeEmergency,
@@ -76,6 +77,8 @@ export type AbstinenceStats = {
   readonly checkIns: CheckInSummary;
   /** Avisos por notificação dos apps de risco. */
   readonly notifications: number;
+  /** Começou antes do histórico dos avisos: a tela explica a contagem. */
+  readonly alertHistoryPartial: boolean;
   /** Telas de interrupção dos apps de risco. */
   readonly interruptions: InterruptionSummary;
   /** Avisos e telas por hora (0 a 23). */
@@ -205,6 +208,7 @@ function abstinenceStats(
       repositories.checkIns.listByCompulsion(compulsion.id).map((checkIn) => checkIn.answer),
     ),
     notifications: alerts.length,
+    alertHistoryPartial: isAlertHistoryPartial(compulsion),
     interruptions: summarizeInterruptions(screens.map((event) => event.response)),
     notificationsByHour: countByHour(alerts.map((alert) => alert.sentAt)),
     interruptionsByHour: countByHour(screens.map((event) => event.shownAt)),
