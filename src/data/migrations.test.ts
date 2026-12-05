@@ -90,7 +90,7 @@ describe('migrações', () => {
     expect(entry?.when).toBe(MONITORING_ALERTS_HISTORY_START.getTime());
   });
 
-  it('as migrações criam as tabelas da 001, da 002, da 005 e da 0007 à 0010, a coluna do início informado (003), a resposta anterior do check-in (004) e a conferência dos marcos (0008)', async () => {
+  it('as migrações criam as tabelas da 001, da 002, da 005 e da 0007 à 0010, a coluna do início informado (003), a resposta anterior do check-in (004), a conferência dos marcos (0008) e o teste de 7 dias (0011)', async () => {
     const { raw } = await createTestDatabase();
     expect(tableNames(raw)).toEqual(
       expect.arrayContaining([
@@ -114,7 +114,13 @@ describe('migrações', () => {
       expect.arrayContaining(['previous_answer', 'previous_source', 'previous_answered_at']),
     );
     expect(columnNames(raw, 'settings')).toEqual(
-      expect.arrayContaining(['milestones_checked_on', 'usage_history_since']),
+      expect.arrayContaining([
+        'milestones_checked_on',
+        'usage_history_since',
+        'trial_started_at',
+        'trial_ends_at',
+        'plan_transition_seen_at',
+      ]),
     );
     expect(columnNames(raw, 'user_compulsions')).toEqual(
       expect.arrayContaining(['baseline_minutes_per_day', 'baseline_source']),
@@ -168,6 +174,9 @@ describe('migrações', () => {
       protectionNoticeDismissedAt: null,
       milestonesCheckedOn: null,
       usageHistorySince: null,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      planTransitionSeenAt: null,
     });
     expect(repositories.compulsions.list()).toEqual([
       {
@@ -206,6 +215,41 @@ describe('migrações', () => {
     expect(tableNames(raw)).not.toContain('check_ins');
     expect(columnNames(raw, 'settings')).not.toContain('onboarding_step');
     expect(query(raw, 'SELECT value FROM triggers')).toEqual([['saturday']]);
+  });
+
+  it('0011 sobre um banco da Fase 5 com dados: acrescenta as colunas do teste, nulas, e preserva o resto', async () => {
+    const { db, raw } = await createEmptyDatabase();
+    const bundle = loadMigrationBundle();
+    const fase5 = bundle.journal.entries.findIndex((entry) => entry.tag === '0011_fase6_trial');
+    expect(fase5).toBeGreaterThan(0);
+    await runMigrations(db, firstMigrations(bundle, fase5) as never);
+    expect(columnNames(raw, 'settings')).not.toContain('trial_started_at');
+
+    // Dados como a Fase 5 gravaria, em SQL: os repositórios já são os da Fase 6.
+    raw.run(
+      "INSERT INTO settings (id, onboarding_completed, created_at, check_in_minutes, milestones_checked_on, usage_history_since) VALUES (1, 1, 500, 600, '2026-12-04', '2026-11-25')",
+    );
+    raw.run(
+      "INSERT INTO user_compulsions (id, type, started_at, initial_streak_days) VALUES (4, 'pornography', 2000, 3)",
+    );
+
+    await runMigrations(db, bundle as never);
+    expect(appliedCount(raw)).toBe(APP_MIGRATIONS);
+
+    const repositories = createRepositories(db);
+    expect(repositories.settings.get()).toMatchObject({
+      onboardingCompleted: true,
+      createdAt: new Date(500),
+      checkInMinutes: 600,
+      milestonesCheckedOn: '2026-12-04',
+      usageHistorySince: '2026-11-25',
+      trialStartedAt: null,
+      trialEndsAt: null,
+      planTransitionSeenAt: null,
+    });
+    expect(repositories.compulsions.list()).toEqual([
+      expect.objectContaining({ id: 4, type: 'pornography', initialStreakDays: 3 }),
+    ]);
   });
 
   it('uma migração a mais sobre um banco com dados: aplica só a nova e preserva os dados (V11)', async () => {

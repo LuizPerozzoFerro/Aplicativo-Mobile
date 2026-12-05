@@ -111,6 +111,17 @@ export const settings = sqliteTable(
      * Sem CHECK: só ALTER TABLE ADD.
      */
     usageHistorySince: text('usage_history_since'),
+    /**
+     * Teste de 7 dias (spec 05, 4.2), guardado só no aparelho: começa no
+     * "Começar" do onboarding (ou na primeira abertura da Fase 6, para quem já
+     * usava o app) e termina 7 × 24 h depois (src/domain/plan.ts). Nulos antes
+     * disso. Migração 0011: só ALTER TABLE ADD, sem CHECK; a validação fica no
+     * repositório.
+     */
+    trialStartedAt: integer('trial_started_at', { mode: 'timestamp_ms' }),
+    trialEndsAt: integer('trial_ends_at', { mode: 'timestamp_ms' }),
+    /** Quando a tela de transição do fim do teste (ou da assinatura) foi vista (spec 05, 5.3). */
+    planTransitionSeenAt: integer('plan_transition_seen_at', { mode: 'timestamp_ms' }),
   },
   () => [
     // A tabela é recriada na 002: o CHECK da 001 passa a citar a coluna sem a tabela.

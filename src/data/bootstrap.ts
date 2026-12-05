@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { onboardingProgress } from '@/features/onboarding/onboardingProgress';
 import { onboardingStatus } from '@/features/onboarding/onboardingStatus';
+import { startTrialOnOpen } from '@/features/plan/trialOnOpen';
 
 import { dataChanges, observeRepositories } from './changes';
 import { DATABASE_NAME, schema, type AppDatabase } from './database';
@@ -37,6 +38,8 @@ export async function initializeDatabase(): Promise<void> {
   await runMigrations(data.db);
   // Aqui nenhuma tela está aberta: sessão aberta é de um processo que morreu.
   data.repositories.emergencySessions.abandonOpen();
+  // Quem já usava o app ganha o teste de 7 dias a partir daqui (spec 05, 4.2).
+  startTrialOnOpen(data.repositories, new Date());
   onboardingStatus.connect({
     load: () => data.repositories.settings.get().onboardingCompleted,
     save: (completed) => data.repositories.settings.setOnboardingCompleted(completed),

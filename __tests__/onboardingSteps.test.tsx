@@ -430,7 +430,7 @@ describe('etapa 6: permissões', () => {
 });
 
 describe('etapa 7: seu plano', () => {
-  it('resume as escolhas e "Começar" grava o início e conclui', async () => {
+  it('resume as escolhas e "Começar" grava o início, começa o teste de 7 dias e conclui', async () => {
     const videos = mockRepositories.compulsions.add({
       type: 'short_videos',
       startedAt: new Date(2026, 0, 1),
@@ -483,6 +483,10 @@ describe('etapa 7: seu plano', () => {
     const twelveDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 12);
     expect(savedAdult?.startedAt).toEqual(twelveDaysAgo);
     expect(savedVideos?.startedAt.toDateString()).toBe(today.toDateString());
+    // O teste de 7 dias começa no mesmo instante do início (spec 05, 5.2).
+    const trial = mockRepositories.settings.getTrial();
+    expect(trial?.startedAt).toEqual(savedVideos?.startedAt);
+    expect(trial && trial.endsAt.getTime() - trial.startedAt.getTime()).toBe(7 * 24 * 3600_000);
   });
 
   it('sem gatilhos e sem apps, diz que nenhum foi marcado', async () => {

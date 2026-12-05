@@ -1,6 +1,6 @@
 # Spec 05: Assinatura, plano gratuito e teste de 7 dias (Fase 6)
 
-> **Status:** rascunho v0.1 · **Última atualização:** 05/12/2026
+> **Status:** rascunho v0.2 · **Última atualização:** 05/12/2026
 > **Documentos base:** `docs/01-visao-e-escopo-mvp.md` (v0.12, seções 6.6 e 8) · `docs/02-plano-tecnico.md` (v0.11, seções 2, 3, 6 e 8) · `docs/specs/spec-04-progresso-estatisticas-conteudo.md` (v0.3) · `NOTAS-APP.md`
 > **Tipo:** código definitivo. **Só Android.** Sem VPN (D6).
 
@@ -61,7 +61,7 @@ Na fase de validação (conta de pessoa física, sem divulgação), **nenhuma co
 | Camada | Responsabilidade |
 |---|---|
 | `src/domain/plan.ts` | Regras puras: estado do plano (`trial`, `premium`, `free`), o que cada recurso permite em cada estado, datas do teste |
-| `src/subscription/` | Interface própria (`SubscriptionService`): produtos e preços, comprar, restaurar, estado do Premium. Implementação com o RevenueCat e implementação falsa (testes e Maestro) |
+| `src/subscription/` | **Só a integração**: interface própria (`SubscriptionService`): produtos e preços, comprar, restaurar, estado do Premium. Implementação com o RevenueCat e implementação falsa (testes e Maestro) |
 | JS do app | Aplica o plano nas telas e envia ao nativo o que ele precisa saber (4.3) |
 | Nativo (Kotlin) | Sem Premium, não roda o serviço de monitoramento nem as preventivas. Desliga sozinho no fim do teste, mesmo com o app fechado |
 
@@ -72,8 +72,14 @@ Na fase de validação (conta de pessoa física, sem divulgação), **nenhuma co
 - O RevenueCat guarda o estado no aparelho. **Sem internet ou com erro, vale o último estado conhecido:** o app nunca rebaixa o usuário por falha de rede.
 
 ### 4.3 O que o nativo recebe
-- `premium: boolean` e `trialEndsAt` na configuração.
-- **Fim do teste com o app fechado:** o nativo para o serviço, cancela as preventivas e envia a notificação de fim do teste (5.6) em `trialEndsAt`, sem esperar o JS.
+- `premium: boolean`, `trialEndsAt` e o **corte de 7 dias** para os marcos no gratuito, na configuração.
+- **Fim do teste com o app fechado:** a partir de `trialEndsAt`, sem Premium, o nativo, sem esperar o JS:
+  - para o serviço e **não o sobe de novo**, nem depois de religar o aparelho;
+  - **não** envia "Proteção pausada" (a parada é de propósito);
+  - cancela as preventivas e limita as notificações de marco a até 7 dias;
+  - envia a notificação de fim do teste (5.3).
+- **Horário do fim:** exatamente 7 × 24 horas depois de concluir o onboarding. Sem alarme exato (decisão da Fase 4), a notificação de fim pode chegar até cerca de 10 minutos depois.
+- Essas regras entram nos **vetores compartilhados** (Jest e JUnit).
 - **Assinatura paga:** o nativo **não** desliga sozinho na data de renovação (a renovação pode ter acontecido sem o app abrir). Só o JS, ao abrir, rebaixa para o gratuito quando o RevenueCat confirma que a assinatura acabou.
 
 ### 4.4 Identificação e privacidade
@@ -96,22 +102,26 @@ Na fase de validação (conta de pessoa física, sem divulgação), **nenhuma co
 | Notificações | Check-in, recomeço e marco até 7 dias | Todas, com as preventivas por gatilho |
 | Marcos e vídeos | Até 7 dias; acima disso, **cadeado** no texto e no vídeo, mesmo se alcançado | Todos |
 | Celebração de marco | ✅ todas (acima de 7 dias, "Ver o marco" mostra o cadeado) | ✅ |
-| Estatísticas | **Últimos 7 dias:** sequência atual e maior, check-ins, recaídas, emergência e vitórias | Tudo |
+| Estatísticas | **Sequência atual e maior de todo o histórico**; check-ins, recaídas, emergência e vitórias **dos últimos 7 dias**; sem o cartão dos apps de risco | Tudo |
 
 - O cadeado mostra o título do marco e "Disponível no Premium", com botão para a tela de assinatura.
+- **No Perfil, no gratuito:** "adicionar vídeos curtos" e "apps de risco" abrem a tela de assinatura. Gatilhos e motivação continuam editáveis (a motivação aparece na emergência).
 - O limite de 6 notificações por dia continua valendo nos dois planos.
 
 ### 5.2 Teste de 7 dias
 - Começa ao concluir o onboarding. O resumo do onboarding ganha um aviso: "Você tem 7 dias de Premium", com o que muda depois.
-- O Início mostra, discretamente, quantos dias de teste restam.
-- **Notificação 1 dia antes do fim:** às 9h, ou no primeiro desbloqueio depois das 9h (mesmo mecanismo do recomeço), neutra ("Seu período de teste termina amanhã."). Conta no limite de 6: nesse dia, as preventivas ficam com no máximo 3.
+- O Início mostra, discretamente, quantos dias de teste restam, **contados por dia do calendário**: "7 dias" no dia do onboarding e "Termina hoje" no último dia.
+- **Notificação 1 dia antes do fim:** às 9h, ou no primeiro desbloqueio depois das 9h (mesmo mecanismo do recomeço), neutra ("Seu período de teste termina amanhã."). Conta no limite de 6: nesse dia, as preventivas ficam com no máximo 3. **No dia do fim, também no máximo 3**, para a notificação de fim ter vaga.
 - Sem cartão e sem nada a cancelar.
 
 ### 5.3 Fim do teste (e fim da assinatura)
 - **Notificação neutra** no fim do teste, enviada pelo nativo: "Seu período de teste terminou. Toque para ver o que muda." Conta no limite de 6.
 - **Tela de transição** na primeira abertura depois do fim, uma vez só: o que continua, o que muda, que a notificação permanente sumiu porque o monitoramento parou, e os botões "Ver os planos" e "Continuar no gratuito".
-- **Vídeos curtos pausados:** streak, histórico, marcos e vídeos preservados. **A streak fica congelada** durante a pausa (não cresce nem quebra) e continua de onde parou ao assinar. Na aba Progresso e nas Estatísticas, a compulsão aparece como "Pausada".
-- **Quem tinha só vídeos curtos:** a transição oferece assinar ou **ativar conteúdo adulto**, com as etapas do onboarding dessa compulsão (motivação, gatilhos, apps de risco e check-in).
+- **Vídeos curtos pausados:** streak, histórico, marcos e vídeos preservados. **A streak fica congelada** durante a pausa (não cresce nem quebra) e continua de onde parou ao assinar.
+  - O estado `paused` (que já existe desde a Fase 3) é a situação atual; a tabela `compulsion_pauses` guarda os períodos que congelam a streak.
+  - **O dia do fim conta normalmente** (aprovado, ou reprovado se o limite estourou antes do fim); a pausa começa no dia seguinte. **Ao assinar, o próprio dia já volta a contar.**
+  - Hoje as telas e o nativo escondem as compulsões pausadas. Passa a ser assim: **Progresso e Estatísticas** mostram a compulsão como "Pausada"; o **Início** mostra um card pequeno "Pausada", com os dias guardados e o botão "Ver os planos"; o **nativo** continua sem ela (sem marco, recomeço nem monitoramento).
+- **Quem tinha só vídeos curtos:** a transição oferece assinar ou **ativar conteúdo adulto**, com as etapas do onboarding dessa compulsão que funcionam no gratuito: **"há quantos dias sem recair" e check-in**, mais **motivação e gatilhos, opcionais**. Apps de risco ficam de fora (não funcionam sem monitoramento).
 - A permissão de sobreposição continua concedida, e o app deixa de usá-la.
 - O mesmo fluxo vale quando uma assinatura paga termina.
 
@@ -141,19 +151,21 @@ Na fase de validação (conta de pessoa física, sem divulgação), **nenhuma co
 - Perfil de pagamentos no Play Console (pessoa física, CPF e conta bancária).
 - Conta de serviço do Google com acesso ao Play Console, para o RevenueCat conferir as compras (credencial só no painel do RevenueCat).
 - Testadores de licença: a conta Google do S22.
+- **Período de carência** ligado em cada plano básico (padrão do Google Play): durante a carência, o Premium continua.
 - Criar o app no Play Console, se ainda não existir, com o identificador `br.com.quedo.app`.
 - Nenhuma cobrança real é ativada; antes de qualquer passo que envolva dinheiro, explicar e pedir confirmação.
 
 ### 5.9 Primeiro envio ao teste interno
 - Build de produção pelo **EAS** (perfil `production`, AAB), com a chave gerida pelo EAS e o **Play App Signing**. Nenhuma chave no repositório.
-- Envio ao **teste interno**, só com o OK explícito do responsável na hora.
+- Envio ao **teste interno**, só com o OK explícito do responsável na hora. **O primeiro AAB é enviado pelo responsável, à mão, no Play Console** (o envio automático não vale para um app sem nenhum build); esse envio fixa `br.com.quedo.app` para sempre.
+- Se o Play Console exigir declarações (serviço em primeiro plano, segurança de dados ou outras) já para o teste interno, o Claude Code confere na documentação e leva ao responsável **antes de preencher qualquer coisa**.
 - Conferir no S22, instalado pelo Google Play: compra mensal e anual com o cartão de teste, restaurar, cancelar, expirar (a renovação de teste é acelerada) e a volta ao gratuito.
 - Antes de enviar: `check:manifest` de produção ok e a produção sem o endereço `r2.dev` (até o domínio próprio, a produção sai só com o catálogo embutido).
 
 ### 5.10 Banco
 Uma migração por passo, só acrescentando:
 - `settings`: `trial_started_at`, `trial_ends_at`, `plan_transition_seen_at`.
-- Pausas de compulsão (ex.: tabela `compulsion_pauses` com início e fim), para congelar a streak.
+- `compulsion_pauses` (início e fim de cada pausa), para congelar a streak; o estado atual continua em `user_compulsions` (`paused`).
 
 ### 5.11 Textos
 - Interface no i18n; neutros, acolhedores, sem termo explícito; **listados no PR**.
@@ -161,6 +173,8 @@ Uma migração por passo, só acrescentando:
 
 ### 5.12 Ferramentas de teste (só em desenvolvimento)
 - Forçar o estado do plano (teste, Premium, gratuito).
+- Escolher entre o **Test Store** do RevenueCat (padrão no desenvolvimento) e o **serviço falso** (usado pelo Maestro, para dar sempre o mesmo resultado).
+- Chaves públicas do RevenueCat por variante, por variável de ambiente (como o endereço do conteúdo): development e prévia com a do Test Store; produção com a do Google Play.
 - Encurtar o teste (ex.: termina em 2 minutos) e disparar as duas notificações do teste.
 - Ver o estado do RevenueCat (sem dados pessoais).
 
@@ -204,7 +218,8 @@ Uma branch e um PR por passo.
 | S11 | Teste interno: restaurar depois de reinstalar | Premium volta |
 | S12 | Teste interno: cancelar e esperar a expiração acelerada | Volta ao gratuito, com a transição |
 | S13 | Ler todos os textos novos | Português correto, tom acolhedor, nenhum termo explícito, nenhuma promessa de detectar sites |
-| S14 | `check:manifest` nas três variantes | Só as permissões da lista (a do Billing incluída) |
+| S14 | `check:manifest` nas três variantes | Só as permissões da lista (`com.android.vending.BILLING` incluída) |
+| S15 | Religar o S22 depois do fim do teste | O serviço não volta; nenhuma "Proteção pausada" |
 
 ---
 
@@ -240,3 +255,4 @@ Uma branch e um PR por passo.
 | Versão | Data | Alterações |
 |---|---|---|
 | 0.1 | 05/12/2026 | Primeira versão, com as decisões de 05/12/2026 |
+| 0.2 | 05/12/2026 | Leitura do Claude Code (onze pontos): `src/subscription/` só com a integração (4.1); nativo sem subir o serviço depois do fim, sem "Proteção pausada", com o corte de 7 dias nos marcos e vetores compartilhados (4.3); fim exatamente 7 × 24 h, com até ~10 min de atraso na notificação (4.3); dias restantes por calendário (5.2); preventivas com no máximo 3 também no dia do fim (5.2); estado `paused` mais `compulsion_pauses`, dia do fim contando e retomada no mesmo dia, "Pausada" no Progresso, nas Estatísticas e num card do Início (5.3); "ativar conteúdo adulto" sem apps de risco (5.3); estatísticas do gratuito e Perfil no gratuito (5.1); Test Store e serviço falso, chaves por variante (5.12); carência ligada (5.8); primeiro envio manual e declarações levadas ao responsável (5.9); S15 |

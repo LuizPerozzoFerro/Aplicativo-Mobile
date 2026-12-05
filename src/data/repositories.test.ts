@@ -53,6 +53,9 @@ describe('settings', () => {
       protectionNoticeDismissedAt: null,
       milestonesCheckedOn: null,
       usageHistorySince: null,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      planTransitionSeenAt: null,
     });
     repositories.settings.get();
     expect(count('settings')).toBe(1);
@@ -79,6 +82,40 @@ describe('settings', () => {
     expect(repositories.settings.get().checkInMinutes).toBe(1350);
     expect(() => repositories.settings.setCheckInMinutes(1440)).toThrow(RangeError);
     expect(repositories.settings.get().checkInMinutes).toBe(1350);
+  });
+});
+
+describe('teste de 7 dias (spec 05, 4.2)', () => {
+  it('sem teste até começar', () => {
+    expect(repositories.settings.getTrial()).toBeNull();
+    expect(repositories.settings.get()).toMatchObject({
+      trialStartedAt: null,
+      trialEndsAt: null,
+      planTransitionSeenAt: null,
+    });
+  });
+
+  it('começa agora e termina 7 × 24 horas depois', () => {
+    const trial = repositories.settings.startTrial(NOW);
+    const expected = { startedAt: NOW, endsAt: new Date('2026-11-09T12:00:00.000Z') };
+    expect(trial).toEqual(expected);
+    expect(repositories.settings.getTrial()).toEqual(expected);
+  });
+
+  it('começa uma vez só: um segundo começo não muda o teste guardado', () => {
+    repositories.settings.startTrial(NOW);
+    expect(repositories.settings.startTrial(LATER)).toEqual({
+      startedAt: NOW,
+      endsAt: new Date('2026-11-09T12:00:00.000Z'),
+    });
+    expect(repositories.settings.getTrial()?.startedAt).toEqual(NOW);
+  });
+
+  it('apagar os dados dá um novo teste (aceito, spec 05, 3)', () => {
+    repositories.settings.startTrial(EARLIER);
+    repositories.deleteAllData();
+    expect(repositories.settings.getTrial()).toBeNull();
+    expect(repositories.settings.startTrial(NOW).startedAt).toEqual(NOW);
   });
 });
 
@@ -833,6 +870,7 @@ describe('deleteAllData', () => {
     repositories.settings.setOnboardingStep('summary');
     repositories.settings.setCheckInMinutes(600);
     repositories.settings.setMilestonesCheckedOn('2026-11-02');
+    repositories.settings.startTrial(NOW);
     repositories.milestoneReaches.addMany(adult.id, [
       { milestoneDay: 1, streakBaseDay: '2026-11-01', reachedOn: '2026-11-02', celebrated: false },
     ]);
@@ -878,6 +916,8 @@ describe('deleteAllData', () => {
       checkInMinutes: 1260,
       milestonesCheckedOn: null,
       usageHistorySince: null,
+      trialStartedAt: null,
+      trialEndsAt: null,
     });
   });
   it('mantém o catálogo de conteúdo, que é público (spec 04, 5.9)', () => {
