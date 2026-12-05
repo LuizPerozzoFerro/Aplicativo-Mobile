@@ -1,8 +1,8 @@
 # 01 — Visão do Produto e Escopo do MVP
 
-> **Status:** revisado v0.11 · **Última atualização:** 22/11/2026
+> **Status:** revisado v0.12 · **Última atualização:** 05/12/2026
 > **Nome do app:** **Quedo** (decidido em 01/11/2026, ver seção 7.4 e o documento de decisão do nome no Project)
-> **Documentos relacionados:** `02-plano-tecnico.md` (v0.9) · `relatorios/01-viabilidade-monitoramento.md` (v0.5, resultado da Fase 1 no Android e atualizações da Fase 4)
+> **Documentos relacionados:** `02-plano-tecnico.md` (v0.11) · `relatorios/01-viabilidade-monitoramento.md` (v0.5, resultado da Fase 1 no Android e atualizações da Fase 4)
 > Este documento descreve **o que** o app faz e **por quê**. Decisões de arquitetura, stack e padrões de código ficam em documentos técnicos próprios e no `CLAUDE.md`.
 
 ---
@@ -273,7 +273,7 @@ Regras:
 - Com base nos horários e dias declarados, o app envia notificações preventivas. **Regra (decisão de 07/11/2026):** uma notificação **no início de cada faixa de horário marcada**, com as faixas vizinhas e sobrepostas unidas (20h–22h e 22h–24h geram uma só, às 20h), **só nos dias marcados** ou em todos os dias, se nenhum dia foi marcado.
 - Estados emocionais declarados e a motivação personalizam o texto, que só aparece com o celular desbloqueado (6.5.5).
 - Notificações agendadas funcionam mesmo sem permissão de monitoramento.
-- **Coordenação de notificações:** usuários com mais de uma compulsão não devem receber o dobro de alertas. **Limite diário global: 6 notificações proativas** (gatilho, check-in, recomeço e lembrete), somadas todas as compulsões, com agrupamento de mensagens. O check-in e o recomeço (ou, em outro dia, a notificação de marco, 6.3) sempre têm vaga: as preventivas por gatilho ficam com no máximo 4 por dia. Ficam fora desse limite a notificação permanente do monitoramento e os alertas de monitoramento (limite, app de risco, domínio), que respondem ao uso real e têm controle próprio de frequência (pausa e encerramento do dia).
+- **Coordenação de notificações:** usuários com mais de uma compulsão não devem receber o dobro de alertas. **Limite diário global: 6 notificações proativas** (gatilho, check-in, recomeço e lembrete), somadas todas as compulsões, com agrupamento de mensagens. O check-in e o recomeço (ou, em outro dia, a notificação de marco, 6.3) sempre têm vaga: as preventivas por gatilho ficam com no máximo 4 por dia (3 no dia do aviso de fim do teste, 8.3). Ficam fora desse limite a notificação permanente do monitoramento e os alertas de monitoramento (limite, app de risco, domínio), que respondem ao uso real e têm controle próprio de frequência (pausa e encerramento do dia).
 - Notificações devem incluir ação rápida para o botão de emergência e, quando aplicável, para o check-in. No One UI essa ação exige expandir a notificação (ver limites de P3). Com o celular bloqueado, as ações não aparecem: elas surgem com o texto completo, depois do desbloqueio (6.5.5).
 
 ### 6.7 Botão de emergência
@@ -366,12 +366,12 @@ Freemium com assinatura via App Store e Google Play. No Google Play, a assinatur
 | Streak e check-in | ✅ (pornografia) | ✅ |
 | Botão de emergência | ✅ completo | ✅ |
 | Compulsões ativas | 1, **somente pornografia** | Todas |
-| Calendário de benefícios | Marcos até 7 dias | Completo |
+| Calendário de benefícios | Marcos até 7 dias; acima disso, com cadeado mesmo se alcançados (a celebração continua) | Completo |
 | Vídeos por marco | Marcos até 7 dias | Todos |
 | Monitoramento de apps e alertas | ❌ | ✅ |
 | Tela de interrupção | ❌ | ✅ |
-| Notificações por gatilho | 1 lembrete diário simples | Personalizadas por gatilho |
-| Estatísticas | Resumo semanal | Histórico completo e padrões |
+| Notificações | Check-in, recomeço e marco até 7 dias | Todas, com as preventivas por gatilho |
+| Estatísticas | Últimos 7 dias: sequências, check-ins, recaídas, emergência e vitórias | Histórico completo e padrões |
 
 ### 8.3 Período de teste
 - **Teste invertido:** ao concluir o onboarding, o usuário recebe **7 dias de Premium** sem cadastrar cartão.
@@ -380,18 +380,30 @@ Freemium com assinatura via App Store e Google Play. No Google Play, a assinatur
 - A transição deve ser **clara e explicada**: o usuário precisa entender o que mudou, sem sentir que o app quebrou.
 - **No Android, a transição desliga o serviço de monitoramento** (e a VPN, quando existir). O usuário verá a notificação permanente sumir, o que deve ser explicado na tela de transição. A permissão de sobreposição continua concedida, e o app precisa deixar de usá-la por conta própria.
 - Esse desligamento também reforça, na revisão da loja, que o serviço só roda enquanto o usuário quer.
+- **Detalhes (decisões de 05/12/2026):**
+  - o teste é guardado **só no aparelho**; reinstalar ou apagar os dados dá um novo teste (aceito, para não identificar o aparelho);
+  - o resumo do onboarding avisa dos 7 dias, e o Início mostra os dias restantes;
+  - **notificação neutra 1 dia antes do fim** (9h ou primeiro desbloqueio depois) e **notificação neutra no fim**; as duas contam no limite de 6 (6.6);
+  - **tela de transição** na primeira abertura depois do fim, uma vez só, com "Ver os planos" e "Continuar no gratuito";
+  - durante a pausa, a **streak de vídeos curtos fica congelada** (não cresce nem quebra) e continua de onde parou ao assinar;
+  - quem tinha só vídeos curtos pode **ativar conteúdo adulto** pela própria transição;
+  - o mesmo fluxo vale quando uma assinatura paga termina.
+- A assinatura também aparece em Perfil → Assinatura e ao tocar num recurso Premium.
 - Teste com cartão via lojas poderá ser experimentado após o lançamento.
 
 ### 8.4 Preços (referência)
 
 | Plano | Preço de referência | Exibição |
 |---|---|---|
-| Mensal | ~R$ 24,90/mês | Âncora de comparação |
-| Anual | ~R$ 167,90/ano (~R$ 13,99/mês) | Pré-selecionado e destacado, com cobrança total visível |
+| Mensal | **R$ 19,90/mês** | Âncora de comparação |
+| Anual | **R$ 129,90/ano** (~R$ 10,83/mês, cerca de 45% menos que 12 meses do mensal) | Pré-selecionado e destacado, com cobrança total visível |
 
+- **Preços revistos em 05/12/2026** (antes R$ 24,90 e R$ 167,90), por causa de um concorrente com preço bem inferior (pesquisa comercial do Project).
+- Sem oferta de teste grátis na loja: o teste é o de 7 dias sem cartão (8.3).
 - Valores finais dependem das faixas de preço disponíveis nas lojas.
 - A tela de assinatura deve mostrar claramente valor cobrado, periodicidade e renovação automática.
-- Gestão de assinaturas, teste e permissões premium: **RevenueCat** (proposta).
+- Gestão de assinaturas e permissões Premium: **RevenueCat** (decidido em 05/12/2026), só com o identificador anônimo do usuário. A tela de assinatura é própria.
+- Na fase de validação, todos os testadores (inclusive os da Fase 8) são **testadores de licença**: nenhuma compra é cobrada.
 - Preços e ofertas devem ser testáveis após o lançamento.
 
 ---
@@ -471,8 +483,10 @@ Situação atualizada com o relatório de viabilidade (Fase 1, Android).
 - [x] Ponto de partida do tempo recuperado: 7 dias antes do início, ou a primeira semana (22/11/2026)
 - [x] Estatísticas: todos os itens de 6.8; gatilhos comparados pelas faixas destacadas no gráfico de horários (22/11/2026)
 - [x] VPN na primeira versão: **não** (D6, 25/10/2026, seção 3.2)
+- [x] Assinatura: RevenueCat, tela própria, teste de 7 dias no aparelho, plano gratuito detalhado e preços de R$ 19,90/mês e R$ 129,90/ano (05/12/2026, seção 8)
 
 **Ainda em aberto**
+- [ ] Ao publicar ainda na conta de pessoa física (Fase 9): assinatura ativa, com cobrança real, ou só o plano gratuito até existir o CNPJ
 - [ ] Quando e como a detecção de domínios volta (nova leitura da política de `VpnService`; avaliar se existe função de servidor real)
 - [ ] Ícone e identidade visual
 - [ ] Marcos exatos e conteúdo de cada calendário (depende das fontes científicas)
@@ -514,3 +528,4 @@ Situação atualizada com o relatório de viabilidade (Fase 1, Android).
 | 0.9 | 08/11/2026 | Aumento do limite de vídeos curtos só vale a partir do dia seguinte; redução vale na hora (6.5.4) |
 | 0.10 | 22/11/2026 | Fase 4 concluída: recomeço expira à meia-noite se o celular não for desbloqueado no dia seguinte (6.2); tela bloqueada só com a versão neutra das notificações, mesmo com "mostrar conteúdo" ligado, e ações só depois do desbloqueio (6.5.5 e 6.6) |
 | 0.11 | 22/11/2026 | Decisões para a Fase 5: marcos até 365 dias, notificação de marco às 9h e celebração no app, celebração de novo depois de uma quebra (6.3); conteúdo publicado na internet com cópia embutida, baixado inteiro (6.3); vídeos sob demanda (6.4); ponto de partida do tempo recuperado, "Emergência" como alerta respeitado e comparação com os gatilhos no gráfico de horários (6.8); vaga do marco no limite diário (6.6) |
+| 0.12 | 05/12/2026 | Decisões para a Fase 6: plano gratuito detalhado (8.2), detalhes do teste de 7 dias, transição e streak congelada na pausa (8.3), preços revistos para R$ 19,90/mês e R$ 129,90/ano e RevenueCat decidido (8.4), aviso de fim do teste no limite de notificações (6.6); questão em aberto sobre cobrança na conta pessoal |
