@@ -16,8 +16,8 @@ import { useTriggerLabels } from './useTriggerLabels';
 /**
  * Etapa 7 (spec 02, seção 4.4): resumo das escolhas e "Começar". O início de
  * cada compulsão é o dia do "Começar" (spec 02 v0.2, 4.3); na abstinência,
- * menos os dias sem recair informados na etapa 3. Sem teste nem preço
- * (Fase 6).
+ * menos os dias sem recair informados na etapa 3. O "Começar" também começa o
+ * teste de 7 dias (spec 05, 5.2), no mesmo instante.
  */
 export function SummaryStep() {
   const { t } = useTranslation('onboarding');
@@ -65,6 +65,7 @@ export function SummaryStep() {
 
   const start = () => {
     const now = new Date();
+    repositories.settings.startTrial(now);
     for (const compulsion of data.compulsions) {
       const abstinence = getCompulsionDefinition(compulsion.type).mechanic === 'abstinence';
       repositories.compulsions.setStartedAt(

@@ -72,7 +72,7 @@ src/
   data/                 # banco, migrações, repositórios
   features/             # por funcionalidade
   monitoring/           # interface comum (+ implementação falsa)
-  subscription/         # regras de plano (Fase 6)
+  subscription/         # integração com o RevenueCat (Fase 6); regras do plano em domain/
   i18n/                 # configuração e pt-BR
   ui/                   # tokens e componentes
   config/               # variante de build

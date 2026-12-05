@@ -5,7 +5,16 @@ do protótipo continua em `prototype/NOTAS.md`.
 
 ---
 
-## Onde paramos (04/12/2026)
+## Onde paramos (05/12/2026)
+
+- **Fase 5 concluída** (05/12/2026). Documentos do fechamento e spec 05 integrados (PR #54).
+- **Fase 6 (spec 05 v0.2):** leitura e decisões do responsável (05/12), na seção "Fase 6 ·
+  Leitura da spec 05".
+- **Passo 1 (regras do plano, teste de 7 dias e migração `0011`)** na branch `fase6/plano`,
+  conferido no S22. Seção "Fase 6 · Passo 1". **Próximo:** revisão do PR; depois, o passo 2
+  (RevenueCat com o Test Store).
+
+**Fase 5 (histórico):**
 
 - **Fase 4 concluída e revisada** (PRs #21 a #33); documentos fechados no planejamento
   (PR #34: doc 01 v0.11, doc 02 v0.9, spec 03 v0.3, relatório 01 v0.5).
@@ -43,7 +52,7 @@ do protótipo continua em `prototype/NOTAS.md`.
   conferido à mão, fluxo (h) completo, P14 aprovado pelo responsável (com uma correção, feita
   no PR #53) e prévia instalada do zero em modo avião. Seção "Fechamento da Fase 5": critérios
   de aceite com a evidência de cada um.
-- **Próximo:** revisão e merge do PR #53; depois, a fase vai à revisão no chat de planejamento.
+- PR #53 integrado; fase revisada no chat de planejamento e encerrada em 05/12/2026.
 - **Pendências para a Fase 8 (teste fechado):** chamada pela internet (Teams) com a tela de
   interrupção aberta e a medição oficial de bateria num build de loja.
 
@@ -314,6 +323,122 @@ resumo geral de `dumpsys batterystats` desde 18:43 de 21/11. Comparar com o prot
 cache frio, terminou em 64 s com 5 suítes falhando; as duas seguintes, sem mudar nada,
 passaram inteiras (784 testes, 17 s). Esta branch só muda documentação. As falhas não foram
 capturadas; se voltarem, rodar `npm test -- --runInBand` e registrar quais suítes caem.
+
+## Fase 6 · Leitura da spec 05 (05/12/2026)
+
+Leitura da spec 05 v0.1, do `CLAUDE.md`, da seção 8 do doc 01 e do doc 02 contra o código.
+Quinze pontos levados ao responsável; **todas as recomendações aceitas** (05/12). Ele
+atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src/subscription/`
+(os dois entram no PR do passo 1).
+
+**Inconsistências com o código:**
+1. **Compulsão pausada:** o estado `paused` existe desde a Fase 3 e nada o usa. Início,
+   Progresso, Estatísticas e a configuração do nativo **escondem** as pausadas, e um teste das
+   Estatísticas confere isso. **Decisão:** `paused` é a situação atual; a tabela
+   `compulsion_pauses` guarda os períodos que congelam a streak. Progresso e Estatísticas
+   mostram "Pausada"; o Início, um card pequeno "Pausada" com os dias guardados da streak e
+   "Ver os planos"; o nativo continua sem ela.
+2. **Nativo sem saber parar de propósito:** a vigilância manda "Proteção pausada" quando o
+   serviço para, e o religar do aparelho sobe o serviço de novo. Na spec v0.2 (4.3), a partir
+   do fim do teste sem Premium, o nativo não sobe o serviço (nem depois de religar), não manda
+   "Proteção pausada", corta as preventivas e limita os marcos a 7 dias, com vetores
+   compartilhados. Aumenta o passo 4 no nativo e no JUnit.
+3. **`src/subscription/`:** `CLAUDE.md` e doc 02 diziam "regras de plano". Vale a spec: regras
+   em `src/domain/plan.ts`, só a integração em `src/subscription/` (`CLAUDE.md` corrigido; o
+   doc 02 fica para o planejamento).
+
+**Decisões (ambiguidades):**
+4. Preventivas com no máximo 3 também **no dia do fim**, para a notificação de fim ter vaga.
+5. Fim **exatamente 7 × 24 h** depois de concluir o onboarding; sem alarme exato, a
+   notificação de fim pode chegar até ~10 min depois.
+6. O **dia do fim conta** normalmente; a pausa começa no dia seguinte. Ao assinar, o próprio
+   dia já volta a contar.
+7. Dias restantes **por dia do calendário**: "7 dias" no dia do onboarding, "Termina hoje" no
+   último.
+8. Estatísticas do gratuito: sequência atual e maior **de todo o histórico**; check-ins,
+   recaídas, emergência e vitórias **dos últimos 7 dias**; sem o cartão dos apps de risco.
+9. "Ativar conteúdo adulto" pela transição: "há quantos dias" e check-in; motivação e gatilhos
+   opcionais; **sem apps de risco**.
+10. Perfil no gratuito: "adicionar vídeos curtos" e "apps de risco" abrem a tela de
+    assinatura; gatilhos e motivação continuam editáveis.
+11. Development com o **Test Store** por padrão e o **serviço falso** escolhido na tela de
+    conferência (Maestro). Chaves públicas do RevenueCat por variante, por variável de
+    ambiente.
+
+**Procedimentos e riscos (passos 6 e 7):**
+12. O **primeiro AAB é enviado à mão** pelo responsável no Play Console (o envio automático
+    não vale para um app sem build); fixa `br.com.quedo.app` para sempre. Conferir na
+    documentação no passo 7.
+13. **Declarações do Play Console** (serviço em primeiro plano, segurança de dados) podem ser
+    exigidas já para o teste interno. Conferir na documentação e levar ao responsável antes de
+    preencher.
+14. **Período de carência ligado** em cada plano básico (decisão do responsável).
+15. A `react-native-purchases` traz `com.android.vending.BILLING`: entra na lista de
+    permitidas do `check:manifest` no passo 2 (S14).
+
+## Fase 6 · Passo 1 · Regras do plano, teste de 7 dias e migração (05/12/2026)
+
+Branch `fase6/plano`, a partir da `main` com o PR #54. Migração própria: **`0011`**.
+
+### O que entrou
+
+- **`src/domain/plan.ts`** (regras puras):
+  - `createTrial`: o teste termina exatamente 7 × 24 h depois (`TRIAL_DURATION_MS`);
+    `isTrialActive` com o fim exclusivo;
+  - `getPlanState`: `premium` se a assinatura está ativa (ganha do teste), `trial` até o
+    fim, `free` depois ou sem teste;
+  - `getPlanAccess`: as linhas da 5.1 (compulsões, monitoramento, preventivas, corte dos
+    marcos em 7, janela de 7 dias das estatísticas, cartão dos apps de risco), com
+    `canBeActive`, `isMilestoneLocked` e `getStatsWindowStart`;
+  - `getTrialDaysLeft` (por dia do calendário), `getTrialNoticeDays` (véspera e dia do fim)
+    e `getMaxPreventivePerDay` (0 no gratuito; 3 na véspera e no dia do fim do teste; 4 nos
+    outros dias e sempre no Premium);
+  - `needsTrialOnOpen`: quem concluiu o onboarding e não tem teste.
+- **Banco (`0011`):** `settings.trial_started_at`, `trial_ends_at` e
+  `plan_transition_seen_at`, só `ALTER TABLE ADD`, sem CHECK (como a `0008` e a `0009`).
+  `compulsion_pauses` fica para o passo 5 (uma migração por passo).
+- **Repositório:** `settings.getTrial()` e `settings.startTrial(agora)`, que começa uma vez
+  só (com um teste guardado, não muda nada). "Apagar meus dados" zera o teste: o próximo
+  onboarding dá outro (aceito, spec 05, 3).
+- **Onde o teste começa:**
+  - no "Começar" do resumo do onboarding, no mesmo instante do início das compulsões;
+  - na abertura do app (`initializeDatabase`, logo depois das migrações), para quem já
+    concluiu o onboarding e não tem teste: quem usava o app ao instalar a Fase 6 (S2).
+
+### Interpretações (a confirmar na revisão)
+
+1. **Sem tela neste passo.** O aviso dos 7 dias no resumo do onboarding e os dias restantes no
+   Início (5.2) ficam para o **passo 4**, junto com as outras telas do plano, para os textos
+   novos irem juntos à revisão. Neste passo, o teste só existe no banco e nas regras.
+2. **`premiumActive`** é um parâmetro das regras até o passo 2, quando vier do serviço de
+   assinatura (último estado conhecido).
+3. Refazer o onboarding pela ferramenta de development ("Refazer o onboarding") **não** dá
+   outro teste: o `startTrial` não troca um teste guardado. Só "Apagar meus dados" (ou
+   reinstalar) dá.
+
+### Testes
+
+1121 testes no Jest (1092 antes). Novos:
+- `src/domain/plan.test.ts` (20): datas do teste (fim exato, exclusivo, véspera na virada do
+  mês e do ano, fim logo depois da meia-noite), dias restantes, estado do plano, todas as
+  linhas da 5.1 e as preventivas por dia;
+- `src/features/plan/trialOnOpen.test.ts` (3): teste na primeira abertura, aberturas
+  seguintes e nada durante o onboarding;
+- repositório (4): começar, começar uma vez só, apagar os dados; o "Começar" do onboarding
+  começa o teste no mesmo instante; migração `0011` sobre um banco da Fase 5 com dados.
+- **Mutações de controle**, todas pegas: véspera sem a vaga a menos; cadeado já no marco de 7;
+  teste durante o onboarding; assinatura sem ganhar do teste; fim inclusivo; segundo
+  `startTrial` trocando o teste.
+
+### No S22 (05/12, 18:31 a 18:33, development pelo Metro, sem build novo)
+
+- **Antes** (cópia de leitura do banco): 11 migrações; onboarding concluído; uma compulsão
+  (dados de teste do fluxo (h) de 04/12); 2 alcances de marco, motivação e catálogo.
+- App fechado (`am force-stop`) e aberto pelo endereço do Metro às 18:32:30.
+- **Depois:** **12 migrações**; `trial_started_at` 18:32:42 (a primeira abertura) e
+  `trial_ends_at` 12/12/2026 às 18:32:42, exatamente 604.800.000 ms depois;
+  `plan_transition_seen_at` nulo; **as contagens de todas as tabelas iguais às de antes**
+  (S2: "nada perdido").
 
 ## Fechamento da Fase 5: critérios de aceite (04/12/2026)
 

@@ -17,6 +17,7 @@ import { MAX_MILESTONE_DAY } from '@/domain/catalog';
 import type { EmergencyOutcome, EmergencySource } from '@/domain/monitoring';
 import type { HourlyRow } from '@/domain/usageHistory';
 import { isValidDailyLimit, type OnboardingStep } from '@/domain/onboarding';
+import { createTrial, type Trial } from '@/domain/plan';
 import type { ProtectionPermission } from '@/domain/protection';
 import { isValidDaysAlreadyWithoutRelapse, type DayFailureReason } from '@/domain/streak';
 import {
@@ -89,6 +90,14 @@ export type SettingsRepository = {
   setMilestonesCheckedOn(dayKey: string): void;
   /** Dia (AAAA-MM-DD) da primeira importação do histórico de uso. */
   setUsageHistorySince(dayKey: string): void;
+  /** O teste de 7 dias guardado no aparelho (spec 05, 4.2); null antes de começar. */
+  getTrial(): Trial | null;
+  /**
+   * Começa o teste de 7 dias agora, uma vez só: com um teste já guardado, não
+   * muda nada e devolve o que existe (refazer o onboarding não dá outro teste;
+   * só apagar os dados ou reinstalar, spec 05, 3).
+   */
+  startTrial(startedAt: Date): Trial;
 };
 
 export type CompulsionRepository = {
@@ -469,6 +478,22 @@ export function createRepositories(
         .set({ usageHistorySince: dayKey })
         .where(eq(settings.id, SETTINGS_ID))
         .run();
+    },
+    getTrial() {
+      const { trialStartedAt, trialEndsAt } = settingsRepository.get();
+      return trialStartedAt !== null && trialEndsAt !== null
+        ? { startedAt: trialStartedAt, endsAt: trialEndsAt }
+        : null;
+    },
+    startTrial(startedAt) {
+      const existing = settingsRepository.getTrial();
+      if (existing) return existing;
+      const trial = createTrial(startedAt);
+      db.update(settings)
+        .set({ trialStartedAt: trial.startedAt, trialEndsAt: trial.endsAt })
+        .where(eq(settings.id, SETTINGS_ID))
+        .run();
+      return trial;
     },
   };
 

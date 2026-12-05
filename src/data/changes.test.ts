@@ -15,6 +15,7 @@ const WRITES = [
   'settings.setProtectionNoticeDismissedAt',
   'settings.setMilestonesCheckedOn',
   'settings.setUsageHistorySince',
+  'settings.startTrial',
   'compulsions.add',
   'compulsions.setStatus',
   'contentCatalog.save',
