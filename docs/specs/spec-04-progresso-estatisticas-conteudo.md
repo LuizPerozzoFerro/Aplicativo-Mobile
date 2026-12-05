@@ -1,6 +1,6 @@
 # Spec 04: Progresso, estatísticas e conteúdo remoto (Fase 5)
 
-> **Status:** rascunho v0.2 · **Última atualização:** 22/11/2026
+> **Status:** v0.3, **fase concluída em 05/12/2026** · **Última atualização:** 05/12/2026
 > **Documentos base:** `docs/01-visao-e-escopo-mvp.md` (v0.11, seções 6.1, 6.3, 6.4, 6.6 e 6.8) · `docs/02-plano-tecnico.md` (v0.9, seções 2, 3, 5 e 8) · `docs/specs/spec-03-monitoramento-alertas-emergencia.md` (v0.3) · `NOTAS-APP.md`
 > **Tipo:** código definitivo. **Só Android.** Sem VPN (D6).
 
@@ -110,10 +110,11 @@ app: embutida ──▶ cache no banco (a versão mais nova válida) ──▶ t
 As regras de "hoje é dia de marco", inclusive a base da streak com a quebra vista pelo nativo, entram nos **vetores compartilhados** (Jest e JUnit), como as regras do momento na Fase 4.
 
 ### 4.4 Histórico de uso
-- O nativo, que já mede o uso para as regras, passa a guardar em disco os totais **por dia, hora, compulsão e app**, descontando o tempo diante da tela de interrupção, por pelo menos 14 dias.
+- O nativo, que já mede o uso para as regras, passa a guardar em disco os totais **por dia, hora, compulsão e app**, por **21 dias** (o Android guarda cerca de 10 dias de eventos de uso no S22; a documentação oficial só diz "alguns dias"). **Só os apps de vídeos curtos** têm histórico: a abstinência não mostra minutos (doc 01, 6.8).
 - O JS consulta esse histórico ao abrir o app e ao voltar do segundo plano e grava no banco de forma **idempotente** (substitui o total da mesma hora; consultar duas vezes não duplica).
 - **Dias anteriores:** quando o acesso ao uso está concedido e o histórico ainda está vazio (primeira abertura da Fase 5 ou permissão concedida depois), o nativo lê do Android o que ele ainda tiver dos dias anteriores, só dos apps monitorados. Conferir na documentação oficial quanto tempo o Android guarda os eventos de uso e registrar no `NOTAS-APP.md`.
-- **Tela de interrupção nos dias anteriores:** com a sobreposição aberta, o Android continua contando o app que está por baixo. Ao gravar os dias anteriores, descontar o tempo das telas já registradas no banco (`shown_at` e `responded_at` de `interruption_events`).
+- **Tela de interrupção:** com a sobreposição aberta, o Android continua contando o app que está por baixo. O desconto é feito **no JS, para todos os dias**, pelo tempo das telas registradas no banco (`shown_at` e `responded_at` de `interruption_events`): um caminho só, testado no Jest.
+- **Dia com dados:** um dia inteiro dentro do período que o Android guarda. Um dia sem eventos é um dia **sem uso**, não um dia sem dados (tabela `usage_history_days`).
 - Um app nas duas listas conta nas duas compulsões, como nas regras.
 
 ---
@@ -140,8 +141,10 @@ As regras de "hoje é dia de marco", inclusive a base da streak com a quebra vis
 - **Recaída registrada hoje para ontem:** hoje já é o dia 1 da nova sequência e conta como dia de recomeço para os marcos: sem notificação de marco e sem celebração do 1 dia.
 - **Marco alcançado no dia em que a sequência quebra** (moderação: dia reprovado depois da meia-noite em que o marco foi alcançado; abstinência: recaída registrada no próprio dia do marco): o alcance fica gravado e o marco desbloqueado. Se ainda não tiver sido celebrado, é marcado como celebrado **sem mostrar a tela**, para não aparecer uma celebração depois da quebra.
 - **Início com dias já cumpridos** (abstinência com "Estou sem recair há N dias"): os marcos até N ficam desbloqueados no início, **sem notificação nem celebração**.
-- **Primeira abertura depois de instalar a Fase 5** (quem já usava o app): os alcances do passado são gravados como já celebrados; só o de hoje, se houver, é celebrado.
-- **Celebração no app:** ao abrir o app (ou tocar na notificação), cada alcance ainda não celebrado aparece numa tela de celebração, um por vez (ou um resumo, se forem mais de dois): dias, título do marco e os botões "Ver o marco" (abre o detalhe na aba Progresso) e "Fechar". Com leitor de tela, foco inicial no título. Celebrar uma vez marca o alcance como celebrado.
+- **Primeira abertura depois de instalar a Fase 5** (quem já usava o app): os alcances do passado são gravados como já celebrados; só o de hoje, se houver, é celebrado. A coluna `settings.milestones_checked_on` marca essa primeira conferência e também evita celebração atrasada quando o catálogo ganha um marco que o usuário já passou.
+- **Só a sequência atual é celebrada:** um alcance ainda não celebrado de uma sequência que já terminou é marcado como celebrado sem mostrar a tela.
+- **Ordem (correção do roteiro, 30/11/2026):** ao abrir o app, ao voltar do segundo plano, à meia-noite e depois de gravações, a conferência dos marcos **espera a importação da fila do nativo** (com limite de 5 s; depois dele, segue sem a importação). Logo antes de abrir a tela, cada alcance é conferido de novo contra a sequência atual. Sem isso, uma quebra feita com o app fechado abria a celebração de um marco que não foi alcançado.
+- **Celebração no app:** ao abrir o app (ou tocar na notificação), cada alcance ainda não celebrado aparece numa tela de celebração, um por vez (ou um resumo, se forem mais de dois): dias, título do marco e os botões "Ver o marco" (muda para a aba Progresso, filtrada na compulsão, e abre o detalhe ali; o "voltar" cai no Progresso) e "Fechar". Com leitor de tela, foco inicial no título. Celebrar uma vez marca o alcance como celebrado.
 - Compulsão pausada (Fase 6) não alcança marcos enquanto pausada.
 
 ### 5.4 Aba Progresso
@@ -163,6 +166,7 @@ As regras de "hoje é dia de marco", inclusive a base da streak com a quebra vis
 - **Início com dias já cumpridos:** os marcos até N não geram notificação (5.3).
 - **Limite de 6 por dia:** o marco usa a vaga garantida do recomeço, que nunca sai no mesmo dia. As preventivas continuam com no máximo 4.
 - **Textos:** neutros, sem o nome da compulsão, vindos do i18n pela configuração. Tela bloqueada só com a versão neutra, como todas as notificações (spec 03, 5.4).
+- **Marco já celebrado no app** (o usuário abriu o app antes das 9h): a notificação não sai.
 - Canal **Lembretes**. Tocar abre o app e mostra a celebração.
 - Funciona **sem a permissão de uso**, como o check-in e o recomeço.
 - "Desfazer" uma quebra no mesmo dia reavalia: se hoje voltou a ser dia de marco, a notificação pode sair.
@@ -174,7 +178,7 @@ As regras de "hoje é dia de marco", inclusive a base da streak com a quebra vis
 - Sem internet ou erro: mensagem neutra e botão para tentar de novo. Carregando: indicador.
 - Cache do próprio player para não baixar de novo o que acabou de tocar. Sem download para ver sem internet nesta fase.
 - O vídeo para ao sair da tela e quando o app vai para o segundo plano.
-- Nenhuma permissão nova no manifesto (conferir com `check:manifest`). Sem reprodução em segundo plano nem imagem sobre imagem: se o `expo-video` acrescentar permissões ou serviços para isso, desligar pela configuração do plugin.
+- Nenhuma permissão nova no manifesto (conferir com `check:manifest`). Sem reprodução em segundo plano nem imagem sobre imagem, desligadas pela configuração do plugin. Das permissões que o ExoPlayer traz, a `WAKE_LOCK` fica **proibida** em todas as variantes e a `ACCESS_NETWORK_STATE` fica **permitida** em todas (permissão comum, sem pedido ao usuário; decisão de 23/11/2026, para o S22 testar o mesmo app que os usuários recebem).
 
 ### 5.7 Histórico de uso e ponto de partida
 - **Histórico:** seção 4.4.
@@ -190,8 +194,8 @@ As regras de "hoje é dia de marco", inclusive a base da streak com a quebra vis
 Filtro por compulsão, como no Progresso, mais uma seção geral.
 
 **Vídeos curtos (moderação):**
-- uso por dia (últimos 7 dias, barras com a linha do limite) e por semana (últimas 8 semanas), no total e por app;
-- horários de maior uso (média por hora nos últimos 30 dias), com as **faixas de gatilho declaradas destacadas**;
+- uso por dia (últimos 7 dias, barras com a linha do limite) e por semana (últimas 8 semanas de **7 dias corridos**, a mais recente terminando hoje), no total e por app;
+- horários de maior uso (média por hora nos últimos 30 dias, **sem o dia de hoje**, que puxaria a média para baixo), com as **faixas de gatilho declaradas destacadas**;
 - alertas respeitados e ignorados: respeitados são "Ir para a tela inicial" e "Emergência"; ignorados, "Continuar mesmo assim" e "Ignorar o limite por hoje";
 - dias aprovados e dias reprovados desde o início (aprovado = dia já terminado e não reprovado; um dia pode passar do limite com um ou dois "Continuar" e ainda ser aprovado);
 - tempo recuperado (5.7);
@@ -200,9 +204,9 @@ Filtro por compulsão, como no Progresso, mais uma seção geral.
 **Pornografia (abstinência):**
 - histórico de sequências e recaídas (atual, maior, lista);
 - check-ins respondidos;
-- alertas dos apps de risco: quantos avisos por notificação e quantas telas de interrupção, e em que horários aconteceram, com as faixas de gatilho declaradas destacadas. "Respeitado ou ignorado" vale só para as telas, porque a notificação não tem botões. **Sem minutos de uso** (doc 01, 6.8). O histórico dos avisos começa na Fase 5 (os da Fase 4 foram descartados na importação).
+- alertas dos apps de risco: quantos avisos por notificação e quantas telas de interrupção, e em que horários aconteceram, com as faixas de gatilho declaradas destacadas. "Respeitado ou ignorado" vale só para as telas, porque a notificação não tem botões. **Sem minutos de uso** (doc 01, 6.8). O histórico dos avisos começa na Fase 5 (os da Fase 4 foram descartados na importação); a nota que explica isso só aparece para quem começou a compulsão antes desse histórico.
 
-**Geral:** uso do botão de emergência (quantas vezes, de onde) e vitórias ("A vontade passou?" respondido com sim).
+**Geral:** uso do botão de emergência (quantas vezes, de onde) e **vitórias das duas origens** (doc 01, 6.5.2, decisão de 24/09/2026; a v0.2 desta spec citava só a primeira por erro): "A vontade passou?" respondido com sim, no botão de emergência, e "Ir para a tela inicial", na tela de interrupção. Mostra o total e cada origem. "Ir para a tela inicial" conta também como alerta respeitado.
 
 **Regras:**
 - Minutos de navegador nunca aparecem (D6; navegador não é monitorado nesta versão).
@@ -215,7 +219,7 @@ Filtro por compulsão, como no Progresso, mais uma seção geral.
 - Cálculos em `src/domain/`, puros e testados.
 
 ### 5.9 Banco: migração da Fase 5
-A `0007` (já existem as `0000` a `0006`). Só `CREATE TABLE` e `ALTER TABLE ... ADD`, sem recriar tabela-pai, passando no teste das tabelas filhas.
+**Uma migração por passo** (decisão de 22/11/2026): `0007` (passo 1), `0008` (passo 3), `0009` (passo 6) e `0010` (passo 7). Só `CREATE TABLE` e `ALTER TABLE ... ADD`, sem recriar tabela-pai, passando no teste das tabelas filhas.
 
 | Tabela | Campos |
 |---|---|
@@ -224,6 +228,8 @@ A `0007` (já existem as `0000` a `0006`). Só `CREATE TABLE` e `ALTER TABLE ...
 | `app_usage_hourly` (nova) | `day_key`, `hour` (0 a 23), `compulsion_id` (cascata), `app_package`, `seconds`. Único em (`day_key`, `hour`, `compulsion_id`, `app_package`) |
 | `monitoring_alerts` (nova) | `id` (identificador do evento nativo, único), `compulsion_id` (cascata), `day_key`, `sent_at`, `kind` (`limit` \| `risk_app`), `app_package` (fica só no aparelho). Os eventos de aviso (`limit_reached`) passam a ser gravados aqui, em vez de descartados |
 | `user_compulsions` (+ campos) | `baseline_minutes_per_day` (nulo até calcular), `baseline_source` (`before_start` \| `first_week`) |
+| `usage_history_days` (nova, `0009`) | `day_key`, `imported_at`: os dias com histórico, para separar "dia sem uso" de "dia sem dados" |
+| `settings` (+ campos) | `milestones_checked_on` (`0008`, primeira conferência dos marcos) e `usage_history_since` (`0009`, dia da primeira importação, para a janela de quem começou antes da Fase 5) |
 
 ### 5.10 Notificações e configuração
 - A configuração enviada ao nativo ganha, por compulsão, os **dias dos marcos** do catálogo e os textos da notificação de marco.
@@ -303,19 +309,26 @@ Uma branch e um PR por passo. Se um passo ficar grande, dividir em partes.
 
 ## 8. Critérios de aceite
 
-- [ ] Catálogo validado, embutido, em cache e atualizado do R2, com a fonte no repositório.
-- [ ] Hospedagem no R2 com publicação sem credenciais no repositório; produção impedida de usar `r2.dev`.
-- [ ] Marcos com alcance, desbloqueio permanente, celebração (inclusive "de novo") e as regras de início com N dias e primeira abertura.
-- [ ] Aba Progresso completa, com o card do Início abrindo a aba filtrada.
-- [ ] Vídeos com `expo-video`, selo de IA e estados de erro, sem permissão nova.
-- [ ] Notificação de marco no nativo, com as regras da seção 5.5, a quebra vista pelo nativo e vetores compartilhados.
-- [ ] Histórico de uso por hora e app, com os dias anteriores do sistema e importação idempotente.
-- [ ] Ponto de partida e tempo recuperado.
-- [ ] Aba Estatísticas completa, com cálculos em `src/domain/` testados e os avisos de monitoramento gravados.
-- [ ] Migração testada em Jest e no aparelho sobre o banco existente.
-- [ ] Ferramentas de teste ausentes em prévia e produção.
-- [ ] Roteiro P1 a P15 executado com o responsável.
-- [ ] `lint`, `typecheck` e `test` no CI; `NOTAS-APP.md` atualizado.
+- [x] Catálogo validado, embutido, em cache e atualizado do R2, com a fonte no repositório.
+- [x] Hospedagem no R2 com publicação sem credenciais no repositório; produção impedida de usar `r2.dev`.
+- [x] Marcos com alcance, desbloqueio permanente, celebração (inclusive "de novo") e as regras de início com N dias e primeira abertura.
+- [x] Aba Progresso completa, com o card do Início abrindo a aba filtrada.
+- [x] Vídeos com `expo-video`, selo de IA e estados de erro, sem permissão nova.
+- [x] Notificação de marco no nativo, com as regras da seção 5.5, a quebra vista pelo nativo e vetores compartilhados.
+- [x] Histórico de uso por hora e app, com os dias anteriores do sistema e importação idempotente.
+- [x] Ponto de partida e tempo recuperado.
+- [x] Aba Estatísticas completa, com cálculos em `src/domain/` testados e os avisos de monitoramento gravados.
+- [x] Migração testada em Jest e no aparelho sobre o banco existente.
+- [x] Ferramentas de teste ausentes em prévia e produção.
+- [x] Roteiro P1 a P15 executado com o responsável.
+- [x] `lint`, `typecheck` e `test` no CI; `NOTAS-APP.md` atualizado.
+
+**Resultado (05/12/2026):** todos cumpridos, com evidência em `NOTAS-APP.md` ("Fechamento da Fase 5"), PRs #35 a #53. Roteiro P1 a P15 executado em blocos (A a F) de 28/11 a 04/12. Defeitos achados no roteiro e corrigidos: celebração antes da importação dos eventos do nativo (PRs #48 e #50), "Ver o marco" fora da aba Progresso (#52), nota do histórico dos avisos para quem começa já nesta versão (#53).
+
+**Pendências para as próximas fases:**
+- **Fase 7:** vídeos reais fora do repositório (só os de teste, cerca de 350 KB, ficam no git); decidir onde guardá-los.
+- **Fase 8:** build de produção **recusado sem endereço do conteúdo** (domínio próprio), além de recusar o `r2.dev`; conteúdo servido pelo domínio próprio.
+- **Token de publicação do R2 vence em torno de 20/02/2027:** criar outro igual e trocar a credencial `quedo-content-publish` no Gerenciador de Credenciais do Windows.
 
 ---
 
@@ -338,3 +351,4 @@ Uma branch e um PR por passo. Se um passo ficar grande, dividir em partes.
 |---|---|---|
 | 0.1 | 22/11/2026 | Primeira versão, com as decisões de 22/11/2026 |
 | 0.2 | 22/11/2026 | Dez pontos da leitura do Claude Code: base da streak no nativo com a quebra que ele mesmo viu (4.3); avisos de monitoramento gravados em `monitoring_alerts` (5.8, 5.9); ponto de partida de quem começou antes da Fase 5 e tempo recuperado só com dias de histórico (5.7); desconto da tela de interrupção nos dias anteriores (4.4, P10); marco de 1 dia celebrado só na primeira vez e recaída para ontem como dia de recomeço (5.3); marco no dia da quebra sem celebração (5.3); regra do recomeço para o aparelho inteiro (5.5); dias aprovados e reprovados (5.8); só a área da streak abre o Progresso (5.4); `ffmpeg` autorizado e "Desfazer a simulação" (5.1, 5.12); migração 0007; `expo-video` sem segundo plano; "Apagar meus dados" com as tabelas novas |
+| 0.3 | 05/12/2026 | Fase concluída. Registro das decisões da execução: histórico de 21 dias só dos apps de vídeos curtos, desconto das telas no JS e "dia com dados" (4.4); `milestones_checked_on`, celebração só da sequência atual, espera da importação do nativo com limite de 5 s e "Ver o marco" na aba Progresso (5.3); marco já celebrado sem notificação (5.5); `WAKE_LOCK` proibida e `ACCESS_NETWORK_STATE` permitida (5.6); **correção das vitórias (duas origens)**, média de horários sem hoje, semana de 7 dias corridos e nota do histórico dos avisos (5.8); uma migração por passo, `usage_history_days` e colunas de `settings` (5.9); critérios marcados e pendências (8) |

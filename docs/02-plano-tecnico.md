@@ -1,7 +1,7 @@
 # 02 — Plano Técnico e Plano de Ação
 
-> **Status:** rascunho v0.9 · **Última atualização:** 22/11/2026
-> **Documentos base:** `01-visao-e-escopo-mvp.md` (v0.11) · `relatorios/01-viabilidade-monitoramento.md` (v0.5, Fase 1 no Android e atualizações da Fase 4)
+> **Status:** rascunho v0.11 · **Última atualização:** 05/12/2026
+> **Documentos base:** `01-visao-e-escopo-mvp.md` (v0.12) · `relatorios/01-viabilidade-monitoramento.md` (v0.5, Fase 1 no Android e atualizações da Fase 4)
 > **Decisão D6 (25/10/2026):** a primeira versão publicada sai **sem a VPN local**. Tudo o que depende dela neste documento vale para uma versão posterior.
 > Este documento define **como** o app será construído e **em que ordem**. Itens marcados como *proposta* ou *a decidir* ainda podem mudar. As decisões sobre o Android já se apoiam no protótipo; as do iOS continuam hipóteses até a fase iOS.
 
@@ -40,7 +40,7 @@
 | Estado da interface | Biblioteca leve de estado (ex.: Zustand) | A decidir |
 | Internacionalização | i18next + react-i18next + `expo-localization`; chaves tipadas, lint contra texto fixo e plural `_zero` obrigatório | **Em uso** (Fase 2) |
 | Notificações locais | Todas pelo módulo Kotlin (`AlarmManager` inexato, canais próprios, troca neutra/completa na tela bloqueada), sem `expo-notifications` | **Em uso** (Fase 4) |
-| Assinaturas | **RevenueCat** (`react-native-purchases`) sobre o **Google Play Billing** (obrigatório) | Proposta |
+| Assinaturas | **RevenueCat** (`react-native-purchases`, sem o pacote de interface) sobre o **Google Play Billing** (obrigatório); tela de assinatura própria; só o identificador anônimo, sem atributos | **Decidido** (05/12/2026, Fase 6) |
 | Conteúdo remoto (calendários, marcos, metadados de vídeos) | **Arquivos estáticos (JSON) no Cloudflare R2**, com a fonte versionada no repositório (`content/`), cópia embutida no app e cache local. Sem SDK, só HTTP. Supabase descartado: banco de dados desnecessário para conteúdo público e pequeno, e o plano gratuito pausa projetos com pouca atividade | **Decidido** (22/11/2026, Fase 5) |
 | Hospedagem e player de vídeos | **MP4 (720p) no mesmo R2**, sem serviço de streaming; player **`expo-video`** (Expo, com código nativo, confirmado) | **Decidido** (22/11/2026, Fase 5) |
 | Monitoramento de erros | Sentry, configurado **antes do teste fechado** (Fase 8), com filtro de privacidade | Proposta |
@@ -120,7 +120,7 @@ CLAUDE.md
 ### 3.4 Build publicado e VPN
 - **Um único build, sem VPN** (D6, 25/10/2026). Não há variante "com VPN" por enquanto; a ideia de duas variantes (decisão de 24/09) foi substituída.
 - A detecção de domínios fica atrás de uma **flag de configuração** (`features.domainMonitoring = false`), lida por um único módulo. A interface de monitoramento responde `'unsupported'` para ela.
-- O manifesto publicado **não pode conter** `BIND_VPN_SERVICE` (nem serviço de VPN), `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` e `HIDE_OVERLAY_WINDOWS`, que só serviam à VPN e a um experimento do protótipo. Uma verificação automática do manifesto garante isso, principalmente a partir da Fase 4, quando o módulo do protótipo for portado.
+- O manifesto publicado **não pode conter** `BIND_VPN_SERVICE` (nem serviço de VPN), `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` e `HIDE_OVERLAY_WINDOWS`, que só serviam à VPN e a um experimento do protótipo. Uma verificação automática do manifesto (`npm run check:manifest`) garante isso, com uma lista de permitidas e outra de proibidas. Também ficaram proibidas, por virem de bibliotecas sem uso real: `BIND_GET_INSTALL_REFERRER_SERVICE` (Fase 2), `QUERY_ALL_PACKAGES`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (Fase 4) e `WAKE_LOCK` (Fase 5, do ExoPlayer). A `ACCESS_NETWORK_STATE`, trazida pelo ExoPlayer, é permitida em todas as variantes (Fase 5). A `com.android.vending.BILLING`, do Google Play Billing, entra na lista de permitidas na Fase 6.
 - A justificativa do serviço `specialUse` no manifesto fica **em inglês** (é lida por revisor do Google). Rascunhos em `docs/rascunhos/play-console-justificativas.md`.
 - Quando a VPN voltar, decidir se ela entra como atualização do mesmo app (provável) e reler a política antes.
 
@@ -316,29 +316,41 @@ Pendências para a Fase 8: chamada pela internet com a tela de interrupção abe
 Pendências herdadas da Fase 3 (voltar preditivo, borda do dia, regras de limite, app nas duas listas, `fontScale` na Activity, AP4): resolvidas (spec 03, 5.12).
 
 ### Fase 5 — Progresso, estatísticas e conteúdo remoto
-**Spec:** `docs/specs/spec-04-progresso-estatisticas-conteudo.md`.
-- [ ] Catálogo de conteúdo em arquivo estático: formato, validação, cópia embutida, cache e atualização do Cloudflare R2
-- [ ] Conta e bucket no Cloudflare; publicação sem credenciais no repositório; produção impedida de usar o endereço de teste `r2.dev`
-- [ ] Marcos: alcance, desbloqueio permanente, celebração no app (inclusive ao alcançar de novo) e notificação de marco no nativo
-- [ ] Aba Progresso, com o card do Início abrindo a aba filtrada
-- [ ] Player de vídeo (`expo-video`), MP4 no R2, com selo de IA
-- [ ] Histórico de uso por hora e app no aparelho, com os dias anteriores que o Android tiver, e ponto de partida do tempo recuperado
-- [ ] Aba Estatísticas (sem minutos de navegador; descontando interrupções; faixas de gatilho destacadas)
+**Spec:** `docs/specs/spec-04-progresso-estatisticas-conteudo.md` (v0.3). **Concluída em 05/12/2026** (PRs #35 a #53; critérios de aceite e roteiro P1 a P15 com evidência em `NOTAS-APP.md`).
+- [x] Catálogo de conteúdo em arquivo estático: formato, validação, cópia embutida, cache e atualização do Cloudflare R2
+- [x] Conta e bucket no Cloudflare; publicação por script (`content:publish`) sem credenciais no repositório; produção impedida de usar o endereço de teste `r2.dev`
+- [x] Marcos: alcance, desbloqueio permanente, celebração no app (inclusive ao alcançar de novo) e notificação de marco no nativo
+- [x] Aba Progresso, com o card do Início abrindo a aba filtrada
+- [x] Player de vídeo (`expo-video`), MP4 no R2, com selo de IA
+- [x] Histórico de uso por hora e app no aparelho, com os dias anteriores que o Android tiver, e ponto de partida do tempo recuperado
+- [x] Aba Estatísticas (sem minutos de navegador; descontando interrupções; faixas de gatilho destacadas)
 
-**Critério de saída:** jornada completa com conteúdo de teste.
+**Critério de saída:** jornada completa com conteúdo de teste. **Cumprido.**
+
+Também saiu da Fase 5:
+- **Migrações `0007` a `0010`**, uma por passo, só acrescentando tabelas e colunas.
+- **Celebração depois da importação do nativo:** uma quebra feita com o app fechado só existe na fila do nativo; a conferência dos marcos espera a importação (até 5 s) e confere de novo a sequência antes de abrir a tela.
+- **Android guarda cerca de 10 dias de eventos de uso** (S22); o nativo guarda 21 dias de histórico próprio, só dos apps de vídeos curtos.
+- **Ferramenta "Simular uma streak"** (só desenvolvimento) e nove fluxos Maestro.
+- **Vitórias das duas origens** nas Estatísticas, como no doc 01 (6.5.2).
+
+Pendências: vídeos reais fora do repositório (Fase 7); produção recusada sem endereço do conteúdo (Fase 8); token de publicação do R2 vence em torno de 20/02/2027.
 
 ### Fase 6 — Monetização
-- [ ] Produtos e preços no Google Play e no RevenueCat
-- [ ] Tela de assinatura (anual em destaque, informações de cobrança claras)
-- [ ] Teste invertido de 7 dias sem cartão
-- [ ] Regras de acesso gratuito vs. premium e transição ao fim do teste, desligando o serviço e pausando vídeos curtos
-- [ ] Restaurar compras
+**Spec:** `docs/specs/spec-05-assinatura.md`.
+- [ ] Regras do plano (teste, Premium, gratuito) no domínio, aplicadas no app e no nativo
+- [ ] RevenueCat atrás de uma interface própria, desenvolvido com o Test Store
+- [ ] Tela de assinatura própria (anual em destaque, informações de cobrança claras), restaurar e gerenciar
+- [ ] Teste invertido de 7 dias sem cartão, guardado no aparelho, com aviso e notificações
+- [ ] Transição ao fim do teste: serviço desligado (inclusive com o app fechado), vídeos curtos pausados com a streak congelada, "ativar conteúdo adulto"
+- [ ] Produtos no Google Play e no RevenueCat (R$ 19,90/mês e R$ 129,90/ano), perfil de pagamentos e testadores de licença
+- [ ] **Primeiro envio de `br.com.quedo.app` ao teste interno** (EAS, Play App Signing), com o OK do responsável, e compra de teste real
 
 **Critério de saída:** compras funcionando em ambiente de testes do Google Play.
 
 ### Fase 7 — Conteúdo e conformidade
 - [ ] Calendários com marcos e referências científicas (pesquisa do responsável do produto)
-- [ ] Roteiros e produção dos vídeos com IA, com registro de origem
+- [ ] Roteiros e produção dos vídeos com IA, com registro de origem. **Os vídeos reais não vão para o repositório** (só os de teste): decidir onde guardar os originais (pendência da Fase 5)
 - [ ] Revisão de todos os textos em português
 - [ ] Política de privacidade, termos de uso e avisos de saúde
 - [ ] Ícone, capturas de tela e descrição da ficha (sem termos explícitos nem nomes de sites)
@@ -354,8 +366,8 @@ Pendências herdadas da Fase 3 (voltar preditivo, borda do dia, regras de limite
 
 ### Fase 8 — Beta (teste fechado no Google Play)
 - [ ] Sentry configurado, com filtro de privacidade testado, antes de entrar o primeiro testador
-- [ ] Conteúdo servido pelo domínio próprio, sem o endereço de teste `r2.dev` (pendência da Fase 5)
-- [ ] Recrutar **14 a 15 testadores** (responsável, quando o desenvolvimento pedir) e rodar o teste fechado com no mínimo 12 ativos por 14 dias seguidos
+- [ ] Conteúdo servido pelo domínio próprio, sem o endereço de teste `r2.dev`, e **build de produção recusado sem endereço do conteúdo** (pendências da Fase 5)
+- [ ] Recrutar **14 a 15 testadores** (responsável, quando o desenvolvimento pedir) e rodar o teste fechado com no mínimo 12 ativos por 14 dias seguidos. **Todos entram também como testadores de licença**, para nenhuma compra ser cobrada (decisão de 05/12/2026)
 - [ ] Canal de feedback com os testadores
 - [ ] Teste em aparelho de outro fabricante
 - [ ] Um dia de uso pesado com medição de bateria em build de loja
@@ -406,7 +418,7 @@ Quando o responsável decidir iniciar a divulgação:
 | Domínio quedo.com.br (e quedo.app, se registrado) | A orçar | Anual |
 | Depósito de marca no INPI | A orçar (por classe) | Único, mais manutenção |
 | Cloudflare R2 (conteúdo e vídeos) | Gratuito até 10 GB armazenados; sem cobrança de tráfego de saída. Acima disso, US$ 0,015 por GB por mês | Mensal conforme uso |
-| RevenueCat | Gratuito até certo faturamento, depois percentual | Conforme receita |
+| RevenueCat | Gratuito até US$ 2.500 de receita mensal acompanhada; depois, 1% | Conforme receita |
 | Sentry / analytics | Planos gratuitos inicialmente | Mensal conforme uso |
 | Ferramenta de IA para vídeos (plano comercial) | A orçar | Mensal durante produção |
 | Página do app (política de privacidade) | A orçar | Anual |
@@ -475,3 +487,5 @@ Complementam os riscos R1–R12 do doc 01.
 | 0.7 | 07/11/2026 | Fase 3 concluída (PRs #11 a #20); pendências herdadas para a Fase 4 (fontScale na Activity, AP4 da verificação de desenvolvedor, voltar preditivo, borda do dia, regras de limite) |
 | 0.8 | 22/11/2026 | Fase 4 concluída (PRs #21 a #33): o que saiu dela (tela bloqueada, recomeço, lista de apps, bateria do app definitivo); pendências de medição atualizadas; chamada pela internet passa para a Fase 8; riscos T13 e T14; Drizzle registrado como decidido |
 | 0.9 | 22/11/2026 | Decisões para a Fase 5: conteúdo e vídeos em arquivos estáticos no Cloudflare R2, sem Supabase e sem serviço de streaming; player `expo-video`; catálogo baixado inteiro; modelo de dados com alcances de marco, uso por hora e catálogo em cache; Fase 5 aponta para a spec 04; domínio próprio antes da Fase 8; custos atualizados |
+| 0.10 | 05/12/2026 | Fase 5 concluída (PRs #35 a #53): o que saiu dela e pendências; permissões proibidas e permitidas atualizadas (3.4: `WAKE_LOCK` proibida, `ACCESS_NETWORK_STATE` permitida); vídeos reais fora do repositório (Fase 7); produção recusada sem endereço do conteúdo (Fase 8) |
+| 0.11 | 05/12/2026 | Decisões para a Fase 6: RevenueCat decidido, sem o pacote de interface e só com o identificador anônimo; permissão `BILLING` permitida; Fase 6 detalhada com a spec 05, preços de R$ 19,90/mês e R$ 129,90/ano e o primeiro envio ao teste interno; testadores de licença na Fase 8; custo do RevenueCat atualizado |

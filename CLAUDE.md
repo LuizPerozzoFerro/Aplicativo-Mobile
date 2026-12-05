@@ -14,9 +14,11 @@ Instruções permanentes para o Claude Code neste repositório. Leia este arquiv
 
 ## 2. Fase atual
 
-**Fase 5 — Progresso, estatísticas e conteúdo remoto.** Spec: `docs/specs/spec-04-progresso-estatisticas-conteudo.md`.
+**Fase 6 — Monetização (assinatura, plano gratuito e teste de 7 dias).** Spec: `docs/specs/spec-05-assinatura.md`.
 
-Fases concluídas: Fase 2 (fundação do app, spec 01) em 02/11/2026, Fase 3 (onboarding e núcleo, spec 02) em 07/11/2026 e Fase 4 (monitoramento, alertas e emergência, spec 03) em 22/11/2026. **O código é definitivo**: qualidade, testes e i18n são obrigatórios. O protótipo em `prototype/` é **só referência**: não altere e não importe código dele sem a spec pedir. As regras do módulo Kotlin (`modules/monitoring-android/`) e a troca neutra/completa das notificações na tela bloqueada (spec 03, 5.4) valem também para o que entrar nesta fase.
+Fases concluídas: Fase 2 (fundação, spec 01) em 02/11/2026, Fase 3 (onboarding e núcleo, spec 02) em 07/11/2026, Fase 4 (monitoramento, alertas e emergência, spec 03) em 22/11/2026 e Fase 5 (progresso, estatísticas e conteúdo remoto, spec 04) em 05/12/2026. **O código é definitivo**: qualidade, testes e i18n são obrigatórios. O protótipo em `prototype/` é **só referência**. As regras do módulo Kotlin, a troca neutra/completa das notificações na tela bloqueada (spec 03, 5.4) e o limite de 6 notificações por dia valem também para o que entrar nesta fase.
+
+**Nesta fase há envio à loja (teste interno) e contas com dados de pagamento:** cada um desses passos só acontece com o OK explícito do responsável na hora.
 
 ## 3. Documentos (leia antes de trabalhar)
 
@@ -58,7 +60,7 @@ Os documentos em `docs/` são a fonte da verdade. **Não altere `docs/01`, `docs
 - Jest + React Native Testing Library; Maestro para fluxos ponta a ponta
 - Sentry (com filtro de privacidade) antes do teste fechado (Fase 8). Não instalar antes
 - Conteúdo e vídeos: arquivos estáticos no **Cloudflare R2** (Fase 5), só por HTTP, sem SDK; vídeos com `expo-video`. **Sem Supabase** (decisão de 22/11/2026)
-- RevenueCat sobre o Google Play Billing (Fase 6). **Não adicionar antes da fase correspondente**
+- Assinaturas: **RevenueCat** (`react-native-purchases`, confirmada; sem o pacote de interface) sobre o Google Play Billing (Fase 6). Só o identificador anônimo: nada de `logIn`, atributos ou integrações
 - Proibido: analytics, qualquer SDK que envie dados do usuário, e bibliotecas não justificadas
 
 ## 7. Estrutura
@@ -116,7 +118,8 @@ CLAUDE.md
 
 - **Dados pessoais nunca saem do aparelho**: compulsões, gatilhos, motivação, check-ins, recaídas, uso de apps, domínios e estatísticas.
 - O servidor de conteúdo só fornece conteúdo público e não recebe identificação do usuário nem do aparelho. O app baixa sempre o catálogo inteiro, nunca só o da compulsão do usuário.
-- Credenciais do Cloudflare (e de qualquer serviço) só na máquina do responsável: nunca no repositório, no CI ou em logs.
+- Credenciais do Cloudflare, a conta de serviço do Google (usada pelo RevenueCat) e as chaves de assinatura do app ficam só na máquina do responsável, no painel do serviço ou no EAS: nunca no repositório, no CI ou em logs.
+- O RevenueCat só recebe o histórico de compras com o identificador anônimo. Nenhum dado do app (compulsões, uso, estatísticas) vai para ele.
 - Logs e relatórios de erro **nunca** contêm compulsões, gatilhos, motivação, nomes de apps monitorados, domínios ou URLs. Todo evento do Sentry passa pelo filtro de privacidade.
 - Banco local fora do backup automático do sistema.
 - Textos de notificação neutros: nada que exponha o tema na tela bloqueada.
