@@ -21,8 +21,11 @@ object MonitoringState {
   private const val KEY_LAST_BOOT_AT = "lastBootAt"
   private const val KEY_LAST_BOOT_RESULT = "lastBootResult"
 
-  /** Resultado da última tentativa de religar o serviço pelo boot ou pela atualização. */
-  enum class BootResult { STARTED, INACTIVE, NO_USAGE_ACCESS, FAILED }
+  /**
+   * Resultado da última tentativa de religar o serviço pelo boot ou pela
+   * atualização. PLAN_FREE: o teste terminou sem Premium (spec 05, 4.3).
+   */
+  enum class BootResult { STARTED, INACTIVE, NO_USAGE_ACCESS, PLAN_FREE, FAILED }
 
   private fun prefs(context: Context) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

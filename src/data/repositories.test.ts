@@ -111,6 +111,13 @@ describe('teste de 7 dias (spec 05, 4.2)', () => {
     expect(repositories.settings.getTrial()?.startedAt).toEqual(NOW);
   });
 
+  it('a ferramenta de teste troca o teste guardado', () => {
+    repositories.settings.startTrial(NOW);
+    const shorter = { startedAt: EARLIER, endsAt: LATER };
+    repositories.settings.replaceTrial(shorter);
+    expect(repositories.settings.getTrial()).toEqual(shorter);
+  });
+
   it('apagar os dados dá um novo teste (aceito, spec 05, 3)', () => {
     repositories.settings.startTrial(EARLIER);
     repositories.deleteAllData();

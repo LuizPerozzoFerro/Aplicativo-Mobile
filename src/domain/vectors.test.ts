@@ -12,12 +12,14 @@ import {
   type MomentState,
 } from './momentRules';
 import { getMilestoneDay } from './milestoneNotification';
+import { getNativePlanAccess } from './plan';
 import dayBoundary from './vectors/day-boundary.json';
 import milestoneDay from './vectors/milestone-day.json';
 import momentRules from './vectors/moment-rules.json';
+import planNative from './vectors/plan-native.json';
 
 // Os mesmos vetores rodam no JUnit (VectorsTest: regras do momento, borda do
-// dia e dia de marco), contra o Kotlin que executa no aparelho (spec 03, 4.1).
+// dia, dia de marco e plano), contra o Kotlin que executa no aparelho (spec 03, 4.1).
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -159,7 +161,28 @@ describe('vetores do dia de marco (spec 04, 4.3 e 5.5)', () => {
           celebratedOnDayKey: compulsion.celebratedOn,
         })),
         nativeBreaks: item.nativeBreaks,
+        milestoneMaxDay: 'maxDay' in item ? item.maxDay : null,
       }),
     ).toEqual(item.expect);
+  });
+});
+
+describe('vetores do plano no nativo (spec 05, 4.3)', () => {
+  it('são do fuso em que o Jest roda e há casos para rodar', () => {
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(planNative.zone);
+    expect(planNative.cases.length).toBeGreaterThan(15);
+  });
+
+  it.each(planNative.cases.map((item) => [item.name, item] as const))('%s', (_name, item) => {
+    const plan =
+      item.plan === null
+        ? null
+        : {
+            premium: item.plan.premium,
+            trialEndsAt:
+              item.plan.trialEndsAt === null ? null : new Date(item.plan.trialEndsAt).getTime(),
+            freeMilestoneMaxDay: item.plan.freeMilestoneMaxDay,
+          };
+    expect(getNativePlanAccess(plan, new Date(item.now))).toEqual(item.expect);
   });
 });

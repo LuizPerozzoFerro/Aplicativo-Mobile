@@ -16,6 +16,8 @@ import {
 } from '@/domain/protection';
 import { getMonitoring, type MonitoringServiceStatus, type PermissionStatus } from '@/monitoring';
 
+import { getAppPremiumTracker } from '@/features/plan/usePremium';
+
 import { buildUsageRules } from './config';
 import { getAppMonitoringSync } from './useMonitoringSync';
 
@@ -49,7 +51,9 @@ async function readProtection(): Promise<Protection> {
   if (newlyGranted.length > 0) repositories.settings.markPermissionsGranted(newlyGranted);
 
   const now = new Date();
-  const needs = getProtectionNeeds(buildUsageRules(repositories, now));
+  // No gratuito não há monitoramento: nada a avisar além das notificações (spec 05, 5.1).
+  const premium = await getAppPremiumTracker().knownPremiumActive();
+  const needs = getProtectionNeeds(buildUsageRules(repositories, now, premium));
   const at = now.getTime();
   const issues = getProtectionIssues(needs, permissions, service, at);
   return {

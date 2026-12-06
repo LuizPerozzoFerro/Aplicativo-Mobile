@@ -128,8 +128,28 @@ jest.mock('@/data/bootstrap', () => ({
     contentCatalog: { get: () => null },
     usageHistory: { listCoveredDayKeys: () => [], listByCompulsion: () => [] },
     compulsions: { list: () => [] },
-    settings: { get: () => ({ usageHistorySince: null }), getTrial: () => mockTrial.current },
+    settings: {
+      get: () => ({ usageHistorySince: null }),
+      getTrial: () => mockTrial.current,
+      replaceTrial: (trial: Trial) => {
+        mockTrial.current = trial;
+      },
+    },
   }),
+}));
+
+// O teste original guardado pelo "Encurtar o teste", em memória.
+const mockStoredTrial: { current: Trial | null } = { current: null };
+jest.mock('@/features/plan/trialTestStore', () => ({
+  trialTestStore: {
+    read: () => mockStoredTrial.current,
+    save: (trial: Trial) => {
+      mockStoredTrial.current = trial;
+    },
+    clear: () => {
+      mockStoredTrial.current = null;
+    },
+  },
 }));
 
 // A simulação de streak tem teste próprio (streakSimulation.test.tsx).
@@ -399,6 +419,37 @@ describe('ferramenta da assinatura (spec 05, 5.12; passo 2)', () => {
 
   afterEach(() => {
     mockTrial.current = null;
+    mockStoredTrial.current = null;
+  });
+
+  it('encurtar o teste: termina em 2 minutos, guarda o original e volta a ele', async () => {
+    const original = createTrial(new Date(2026, 11, 5, 15, 32));
+    mockTrial.current = original;
+    const before = Date.now();
+    await renderScreen();
+    await press('Encurtar o teste: termina em 2 minutos');
+    const shortened = mockTrial.current as Trial | null;
+    expect(shortened?.endsAt.getTime()).toBeGreaterThanOrEqual(before + 2 * 60 * 1000);
+    expect(shortened?.endsAt.getTime()).toBeLessThan(Date.now() + 2 * 60 * 1000 + 1);
+    expect(mockStoredTrial.current).toEqual(original);
+    expect(screen.getByText('Teste encurtado: o original está guardado.')).toBeOnTheScreen();
+
+    // Encurtar de novo não troca o original guardado.
+    await press('Encurtar o teste: termina em 2 minutos');
+    expect(mockStoredTrial.current).toEqual(original);
+
+    await press('Voltar ao teste original');
+    expect(mockTrial.current).toEqual(original);
+    expect(mockStoredTrial.current).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voltar ao teste original' })).toBeNull();
+  });
+
+  it('sem teste guardado: nada a encurtar', async () => {
+    await renderScreen();
+    expect(await screen.findByText('Teste de 7 dias: nenhum')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Encurtar o teste: termina em 2 minutos' }),
+    ).toBeDisabled();
   });
 
   it('sem chave: o serviço falso; assinar liga o Premium e restaurar acha a compra', async () => {

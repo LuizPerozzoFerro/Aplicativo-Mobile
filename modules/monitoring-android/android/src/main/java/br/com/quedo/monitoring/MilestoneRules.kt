@@ -43,7 +43,13 @@ object MilestoneRules {
     }
   }
 
-  fun today(today: String, compulsions: List<Compulsion>, nativeBreaks: Collection<NativeBreak>): Result {
+  /** `maxDay`: marcos com notificação até este dia (corte do gratuito, spec 05, 4.3); nulo = todos. */
+  fun today(
+    today: String,
+    compulsions: List<Compulsion>,
+    nativeBreaks: Collection<NativeBreak>,
+    maxDay: Int? = null,
+  ): Result {
     val day = parse(today) ?: return Result(false, emptyList(), false)
     val yesterday = day.minusDays(1).toString()
     var restartDay = false
@@ -56,6 +62,7 @@ object MilestoneRules {
 
       val streak = ChronoUnit.DAYS.between(base, day)
       if (streak < 1 || streak.toInt() !in compulsion.milestoneDays) continue
+      if (maxDay != null && streak > maxDay) continue
       if (compulsion.quietUntilDayKey != null && today <= compulsion.quietUntilDayKey) continue
       if (compulsion.celebratedOnDayKey == today) continue
       ids.add(compulsion.id)

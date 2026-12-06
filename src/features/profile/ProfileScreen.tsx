@@ -9,6 +9,7 @@ import type { CompulsionType } from '@/domain/compulsion';
 import { onboardingProgress } from '@/features/onboarding/onboardingProgress';
 import { onboardingStatus } from '@/features/onboarding/onboardingStatus';
 import { usePlanName } from '@/features/plan/SubscriptionStatusScreen';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { useTriggerLabels } from '@/features/onboarding/useTriggerLabels';
 import { getMonitoring } from '@/monitoring';
 import { confirmDialog, ListItem, Screen, Text, useTheme } from '@/ui';
@@ -37,12 +38,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /**
  * Perfil (spec 02, seção 4.6; doc 01, seção 6.9): editar tudo o que foi
  * respondido no onboarding, as permissões e "Apagar meus dados". Recarrega ao
- * ganhar o foco, depois de cada edição.
+ * ganhar o foco, depois de cada edição. No gratuito, gatilhos e motivação
+ * continuam editáveis (spec 05, 5.1).
  */
 export function ProfileScreen() {
-  const { t } = useTranslation(['profile', 'tabs', 'common']);
+  const { t } = useTranslation(['profile', 'tabs', 'common', 'subscription']);
   const labels = useTriggerLabels();
   const planName = usePlanName();
+  // Apps de risco dependem do monitoramento: no gratuito, levam aos planos (spec 05, 5.1).
+  const { access } = usePlanAccess();
   const [data, setData] = useState(load);
   useFocusEffect(useCallback(() => setData(load()), []));
 
@@ -106,8 +110,11 @@ export function ProfileScreen() {
           <>
             <ListItem
               title={t('items.riskApps')}
-              subtitle={t('items.riskAppsHint')}
-              onPress={() => router.push('/edit/risk-apps')}
+              subtitle={
+                access.monitoring ? t('items.riskAppsHint') : t('subscription:lock.available')
+              }
+              onPress={() => router.push(access.monitoring ? '/edit/risk-apps' : '/plans')}
+              testID="profile-risk-apps"
             />
             <ListItem
               title={t('items.checkIn')}

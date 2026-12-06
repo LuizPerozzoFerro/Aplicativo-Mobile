@@ -12,6 +12,7 @@ const WRITES = [
   'settings.setOnboardingStep',
   'settings.setCheckInMinutes',
   'settings.markPermissionsGranted',
+  'settings.replaceTrial',
   'settings.setProtectionNoticeDismissedAt',
   'settings.setMilestonesCheckedOn',
   'settings.setUsageHistorySince',

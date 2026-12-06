@@ -52,6 +52,15 @@ export function needsTrialOnOpen(input: {
   return input.onboardingCompleted && input.trialStartedAt === null;
 }
 
+/**
+ * Ferramenta de teste (spec 05, 5.12): o teste que termina daqui a `minutes`
+ * minutos, com a duração normal (o início fica 7 × 24 h antes do fim).
+ */
+export function shortenTrial(now: Date, minutes: number): Trial {
+  const endsAt = new Date(now.getTime() + minutes * 60 * 1000);
+  return { startedAt: new Date(endsAt.getTime() - TRIAL_DURATION_MS), endsAt };
+}
+
 /** O teste ainda vale neste instante (o fim é exclusivo). */
 export function isTrialActive(trial: Trial | null, now: Date): boolean {
   return trial !== null && now.getTime() < trial.endsAt.getTime();
@@ -183,4 +192,53 @@ export function isMilestoneLocked(day: number, access: PlanAccess): boolean {
 export function getStatsWindowStart(access: PlanAccess, now: Date): string | null {
   if (access.statsWindowDays === null) return null;
   return toDayKey(addCalendarDays(startOfDay(now), -(access.statsWindowDays - 1)));
+}
+
+/**
+ * O plano que vai na configuração do nativo (spec 05, 4.3). O nativo decide
+ * sozinho, com o app fechado, o que o plano permite a cada instante: no fim do
+ * teste sem Premium ele para o serviço, corta as preventivas e limita os marcos
+ * sem esperar o JS.
+ */
+export type NativePlan = {
+  /** Último estado conhecido do Premium. Assinatura paga nunca termina no nativo. */
+  readonly premium: boolean;
+  /** Fim do teste (ms desde a época Unix); null sem teste. */
+  readonly trialEndsAt: number | null;
+  /** Corte dos marcos no gratuito. */
+  readonly freeMilestoneMaxDay: number;
+};
+
+/** O que o nativo aplica neste instante (as mesmas regras do PlanRules.kt). */
+export type NativePlanAccess = {
+  /** Serviço de monitoramento (e a vigilância dele, com "Proteção pausada"). */
+  readonly monitoring: boolean;
+  /** Preventivas permitidas no dia de `now`. */
+  readonly maxPreventivePerDay: number;
+  /** Marcos com notificação até este dia; null = todos. */
+  readonly milestoneMaxDay: number | null;
+};
+
+/**
+ * As regras do plano no nativo, para os vetores compartilhados
+ * (vectors/plan-native.json), no Jest e no JUnit. Sem o plano na configuração
+ * (gravada antes da Fase 6), tudo liberado, como antes.
+ */
+export function getNativePlanAccess(plan: NativePlan | null, now: Date): NativePlanAccess {
+  if (plan === null) {
+    return {
+      monitoring: true,
+      maxPreventivePerDay: MAX_PREVENTIVE_NOTIFICATIONS_PER_DAY,
+      milestoneMaxDay: null,
+    };
+  }
+  const trial =
+    plan.trialEndsAt === null ? null : createTrial(new Date(plan.trialEndsAt - TRIAL_DURATION_MS));
+  const state = getPlanState({ trial, premiumActive: plan.premium, now });
+  const free = state === 'free';
+  return {
+    monitoring: !free,
+    maxPreventivePerDay: getMaxPreventivePerDay({ state, trial, dayKey: toDayKey(now) }),
+    milestoneMaxDay: free ? plan.freeMilestoneMaxDay : null,
+  };
 }

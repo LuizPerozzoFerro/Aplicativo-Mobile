@@ -80,6 +80,8 @@ beforeEach(async () => {
     createRepositories((await createTestDatabase()).db),
     dataChanges.notify,
   );
+  // Quem concluiu o onboarding está no teste de 7 dias (spec 05, 4.2).
+  mockRepositories.settings.startTrial(new Date());
   mockMonitoring = new FakeMonitoringModule({ permissions: { usageAccess: 'granted' } });
   onboardingStatus.setCompleted(true);
   Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });

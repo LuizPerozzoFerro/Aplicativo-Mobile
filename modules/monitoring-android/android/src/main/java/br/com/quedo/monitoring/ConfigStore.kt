@@ -59,6 +59,20 @@ object ConfigValidation {
     ),
   )
 
+  /**
+   * Plano (spec 05, 4.3): opcional (configuração anterior à Fase 6), mas, se
+   * vier, completo. Um plano malformado não pode valer como "tudo liberado".
+   */
+  private fun validPlan(config: JSONObject): Boolean {
+    if (!config.has("plan")) return true
+    val plan = config.optJSONObject("plan") ?: return false
+    if (plan.opt("premium") !is Boolean) return false
+    if (!plan.has("trialEndsAt")) return false
+    if (!plan.isNull("trialEndsAt") && plan.opt("trialEndsAt") !is Number) return false
+    val maxDay = plan.opt("freeMilestoneMaxDay")
+    return maxDay is Int && maxDay >= 0
+  }
+
   fun parse(json: String): JSONObject? {
     val config = try {
       JSONObject(json)
@@ -82,6 +96,7 @@ object ConfigValidation {
     val required = listOf("public", "limit", "riskApp", "restart", "protectionPaused", "checkIn", "preventive")
     if (required.any { notifications.optJSONObject(it) == null }) return null
     if (notifications.optString("emergencyAction").isBlank()) return null
+    if (!validPlan(config)) return null
     return config
   }
 }

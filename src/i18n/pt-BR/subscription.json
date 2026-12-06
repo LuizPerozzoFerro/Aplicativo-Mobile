@@ -66,6 +66,10 @@
       "description": "Para trocar de plano ou cancelar, use \"Gerenciar assinatura\"."
     }
   },
+  "lock": {
+    "available": "Disponível no Premium",
+    "seePlans": "Ver os planos"
+  },
   "results": {
     "restored": "Encontramos a sua assinatura: o Premium está ativo.",
     "nothingToRestore": "Não encontramos uma assinatura nesta conta do Google Play.",

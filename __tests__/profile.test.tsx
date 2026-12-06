@@ -68,6 +68,8 @@ function addAdult() {
 
 beforeEach(async () => {
   mockRepositories = createRepositories((await createTestDatabase()).db);
+  // Quem concluiu o onboarding está no teste de 7 dias (spec 05, 4.2).
+  mockRepositories.settings.startTrial(new Date());
   mockMonitoring = new FakeMonitoringModule();
   onboardingStatus.setCompleted(true);
   onboardingProgress.connect({ load: () => null, save: () => undefined });

@@ -38,6 +38,11 @@ object NotificationPlan {
      * anterior à Fase 5, sem os textos da notificação de marco.
      */
     val milestones: List<MilestoneRules.Compulsion> = emptyList(),
+    /**
+     * Plano (spec 05, 4.3): no fim do teste sem Premium, sem preventivas e com
+     * os marcos até 7 dias. Nulo com uma configuração anterior à Fase 6.
+     */
+    val plan: PlanRules.Plan? = null,
   )
 
   /** Quebra vista pelo nativo; sai quando o JS importa o evento dela (`eventId`). */
@@ -159,14 +164,18 @@ object NotificationPlan {
   private fun restartPending(config: Config, state: State, today: String): Boolean =
     !state.restartSent && (today in config.restartDayKeys || today in state.nativeRestartDays)
 
-  /** Marco de hoje ainda não enviado, pelas regras de `MilestoneRules` (vetores compartilhados). */
-  private fun milestonePending(config: Config, state: State, today: String): Boolean =
+  /**
+   * Marco de hoje ainda não enviado, pelas regras de `MilestoneRules` (vetores
+   * compartilhados), com o corte do plano neste instante.
+   */
+  private fun milestonePending(config: Config, state: State, today: String, now: Long, zone: ZoneId): Boolean =
     !state.milestoneSent &&
       config.milestones.isNotEmpty() &&
       MilestoneRules.today(
         today,
         config.milestones,
         state.seenBreaks.map { MilestoneRules.NativeBreak(it.compulsionId, it.dayKey) },
+        PlanRules.access(config.plan, now, zone).milestoneMaxDay,
       ).due
 
   private fun preventiveToday(config: Config, today: LocalDate): List<Int> {
@@ -196,18 +205,20 @@ object NotificationPlan {
       }
     }
     // Usa a vaga garantida do recomeço, que nunca sai no mesmo dia (spec 04, 5.5).
-    if (milestonePending(config, state, key) && now >= at(today, RESTART_MINUTES, zone)) {
+    if (milestonePending(config, state, key, now, zone) && now >= at(today, RESTART_MINUTES, zone)) {
       if (total < MAX_PROACTIVE_PER_DAY) {
         items.add(Item.Milestone)
         total += 1
       }
     }
     var preventive = state.preventiveSent.size
+    // Pelo plano neste instante: nenhuma no gratuito, 3 nos dias do aviso e do fim do teste.
+    val maxPreventive = PlanRules.access(config.plan, now, zone).maxPreventivePerDay
     for (minutes in preventiveToday(config, today)) {
       if (minutes in state.preventiveSent) continue
       val start = at(today, minutes, zone)
       if (now < start || now - start > PREVENTIVE_MISS_WINDOW_MS) continue
-      if (preventive >= MAX_PREVENTIVE_PER_DAY || total >= MAX_PROACTIVE_PER_DAY) break
+      if (preventive >= maxPreventive || total >= MAX_PROACTIVE_PER_DAY) break
       items.add(Item.Preventive(minutes))
       preventive += 1
       total += 1
@@ -242,9 +253,17 @@ object NotificationPlan {
       if (checkInPending(config, state, key)) candidates.add(at(today, it.minutes, zone))
     }
     if (restartPending(config, state, key)) candidates.add(at(today, RESTART_MINUTES, zone))
-    if (milestonePending(config, state, key)) candidates.add(at(today, RESTART_MINUTES, zone))
+    if (milestonePending(config, state, key, now, zone)) candidates.add(at(today, RESTART_MINUTES, zone))
     for (minutes in preventiveToday(config, today)) {
-      if (minutes !in state.preventiveSent) candidates.add(at(today, minutes, zone))
+      if (minutes in state.preventiveSent) continue
+      val start = at(today, minutes, zone)
+      // Sem preventiva permitida naquele instante (gratuito), não há por que acordar.
+      if (PlanRules.access(config.plan, start, zone).maxPreventivePerDay > 0) candidates.add(start)
+    }
+    // Fim do teste sem Premium: o nativo acorda no instante do fim (spec 05, 4.3).
+    config.plan?.let { plan ->
+      val ends = plan.trialEndsAt
+      if (!plan.premium && ends != null) candidates.add(ends)
     }
     return candidates.filter { it > now }.min()
   }
@@ -272,6 +291,7 @@ object NotificationPlan {
       startMinutes = (0 until starts.length()).map { starts.getInt(it) },
       restartDayKeys = (0 until restart.length()).map { restart.getString(it) }.toSet(),
       milestones = milestonesFrom(json),
+      plan = PlanRules.planFrom(json),
     )
   }
 

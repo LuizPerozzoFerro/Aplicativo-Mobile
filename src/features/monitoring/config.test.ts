@@ -79,7 +79,8 @@ const CATALOG: Catalog = {
     },
   },
 };
-const build = (now = NOW) => buildMonitoringConfig(repositories, CATALOG, TEXTS, now, LINKS);
+const build = (now = NOW, premium = true) =>
+  buildMonitoringConfig(repositories, CATALOG, TEXTS, now, LINKS, premium);
 
 function addAdult() {
   const { id } = repositories.compulsions.add({ type: 'pornography', startedAt: STARTED });
@@ -131,6 +132,50 @@ describe('buildMonitoringConfig', () => {
       preventive: { weekdays: [0, 1, 2, 3, 4, 5, 6], startMinutes: [], emotions: [] },
       motivation: null,
       texts: TEXTS,
+      plan: { premium: true, trialEndsAt: null, freeMilestoneMaxDay: 7 },
+    });
+  });
+
+  describe('plano (spec 05, 4.3 e 5.1)', () => {
+    it('leva o Premium, o fim do teste e o corte dos marcos', () => {
+      const trial = repositories.settings.startTrial(new Date('2026-11-05T13:00:00.000Z'));
+      expect(build(NOW, false).plan).toEqual({
+        premium: false,
+        trialEndsAt: trial.endsAt.getTime(),
+        freeMilestoneMaxDay: 7,
+      });
+    });
+
+    it('no teste: regras de uso completas', () => {
+      repositories.settings.startTrial(new Date('2026-11-05T13:00:00.000Z'));
+      addAdult();
+      addVideos();
+      const config = build(NOW, false);
+      expect(config.moderationRules).toHaveLength(1);
+      expect(config.riskAppRules).toHaveLength(2);
+    });
+
+    it('no gratuito: nenhuma regra de uso, mas check-in, preventivas e marcos seguem para o nativo decidir', () => {
+      // Teste terminado em 07/11, 09:59 local: às 10:00 já é gratuito.
+      repositories.settings.startTrial(new Date('2026-10-31T12:59:00.000Z'));
+      addAdult();
+      addVideos();
+      repositories.triggers.add({ kind: 'time', value: '20:00-22:00', compulsionId: null });
+      const config = build(NOW, false);
+      expect(config.moderationRules).toEqual([]);
+      expect(config.riskAppRules).toEqual([]);
+      expect(config.checkInCompulsionId).not.toBeNull();
+      expect(config.preventive.startMinutes).not.toEqual([]);
+      expect(config.compulsions).toHaveLength(2);
+    });
+
+    it('Premium depois do fim do teste: regras de uso completas', () => {
+      repositories.settings.startTrial(new Date('2026-10-31T12:59:00.000Z'));
+      addAdult();
+      addVideos();
+      const config = build(NOW, true);
+      expect(config.moderationRules).toHaveLength(1);
+      expect(config.riskAppRules).toHaveLength(2);
     });
   });
 

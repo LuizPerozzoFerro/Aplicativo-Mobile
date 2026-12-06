@@ -197,6 +197,11 @@
     "fakeClear": "Falso: apagar a compra (como deixar expirar)",
     "useTestStore": "Usar o Test Store (recarrega o app)",
     "useFake": "Usar o serviço falso (recarrega o app)",
+    "trialEnds": "Teste de 7 dias: termina em {{date}}",
+    "trialNone": "Teste de 7 dias: nenhum",
+    "trialShortened": "Teste encurtado: o original está guardado.",
+    "shortenTrial": "Encurtar o teste: termina em 2 minutos",
+    "restoreTrial": "Voltar ao teste original",
     "results": {
       "purchased": "Compra concluída: Premium ativo.",
       "restored": "Compras restauradas: Premium ativo.",

@@ -75,4 +75,32 @@ describe('último estado conhecido do Premium (spec 05, 4.2)', () => {
     await Promise.all([tracker.refresh(), tracker.refresh()]);
     expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it('o Premium conhecido espera a primeira resposta do serviço: assinante não é rebaixado ao abrir', async () => {
+    // Compra de antes desta abertura do app, guardada no aparelho.
+    const fake = new FakeSubscriptionService(
+      memoryFakeStorage({ owned: { period: 'annual', purchasedAt: NOW.getTime() }, linked: true }),
+      () => NOW,
+    );
+    const tracker = new PremiumTracker(fake);
+    // Ainda sem consulta: o estado é desconhecido, mas a resposta é esperada.
+    expect(tracker.current().premium).toBeNull();
+    expect(await tracker.knownPremiumActive()).toBe(true);
+  });
+
+  it('sem resposta do serviço, vale o que se sabe, e só uma espera por processo', async () => {
+    const { fake, tracker } = setup();
+    const spy = jest.spyOn(fake, 'getPremium').mockRejectedValue(new SubscriptionError('network'));
+    expect(await tracker.knownPremiumActive()).toBe(false);
+    expect(await tracker.knownPremiumActive()).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('com o estado já conhecido, não consulta de novo', async () => {
+    const { fake, tracker } = setup();
+    await tracker.refresh();
+    const spy = jest.spyOn(fake, 'getPremium');
+    expect(await tracker.knownPremiumActive()).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  });
 });

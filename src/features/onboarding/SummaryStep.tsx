@@ -149,6 +149,14 @@ export function SummaryStep() {
       <Card>
         <Text>{data.motivation}</Text>
       </Card>
+
+      {/* O teste começa no "Começar" (spec 05, 5.2): o que vale agora e o que muda depois. */}
+      <Card testID="summary-trial">
+        <Text variant="heading">{t('summary.trial.title')}</Text>
+        <Text>{t('summary.trial.body')}</Text>
+        <Text>{t('summary.trial.after')}</Text>
+        <Text color="textMuted">{t('summary.trial.free')}</Text>
+      </Card>
     </OnboardingStepScreen>
   );
 }

@@ -2,6 +2,7 @@ package br.com.quedo.monitoring
 
 import java.io.File
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -198,6 +199,34 @@ class VectorsTest {
   }
 
   @Test
+  fun planNative() {
+    val vectors = load("plan-native.json")
+    val zone = ZoneId.of(vectors.getString("zone"))
+    val cases = vectors.getJSONArray("cases")
+    assertTrue(cases.length() > 15)
+    for (index in 0 until cases.length()) {
+      val item = cases.getJSONObject(index)
+      val name = item.getString("name")
+      val plan = if (item.isNull("plan")) {
+        null
+      } else {
+        val p = item.getJSONObject("plan")
+        PlanRules.Plan(
+          premium = p.getBoolean("premium"),
+          trialEndsAt = if (p.isNull("trialEndsAt")) null else OffsetDateTime.parse(p.getString("trialEndsAt")).toInstant().toEpochMilli(),
+          freeMilestoneMaxDay = p.getInt("freeMilestoneMaxDay"),
+        )
+      }
+      val now = OffsetDateTime.parse(item.getString("now")).toInstant().toEpochMilli()
+      val access = PlanRules.access(plan, now, zone)
+      val expect = item.getJSONObject("expect")
+      assertEquals(name, expect.getBoolean("monitoring"), access.monitoring)
+      assertEquals(name, expect.getInt("maxPreventivePerDay"), access.maxPreventivePerDay)
+      assertEquals(name, if (expect.isNull("milestoneMaxDay")) null else expect.getInt("milestoneMaxDay"), access.milestoneMaxDay)
+    }
+  }
+
+  @Test
   fun milestoneDay() {
     val cases = load("milestone-day.json").getJSONArray("cases")
     assertTrue(cases.length() > 10)
@@ -224,6 +253,7 @@ class VectorsTest {
           val b = breaks.getJSONObject(it)
           MilestoneRules.NativeBreak(b.getInt("compulsionId"), b.getString("dayKey"))
         },
+        if (item.isNull("maxDay")) null else item.getInt("maxDay"),
       )
       val expect = item.getJSONObject("expect")
       val ids = expect.getJSONArray("compulsionIds")

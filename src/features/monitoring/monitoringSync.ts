@@ -17,6 +17,12 @@ export type MonitoringSyncDeps = {
   target: () => MonitoringModule;
   texts: () => MonitoringTexts;
   links: () => MonitoringConfig['links'];
+  /**
+   * Último estado conhecido do Premium (spec 05, 4.2), esperando a primeira
+   * resposta do serviço de assinatura: sem isso, quem assina seria rebaixado
+   * por um instante a cada abertura do app depois do fim do teste.
+   */
+  premium: () => Promise<boolean>;
   now?: () => Date;
   /** O Android só deixa ligar o serviço com o app na tela. */
   isForeground?: () => boolean;
@@ -35,6 +41,7 @@ export function createMonitoringSync({
   target,
   texts,
   links,
+  premium,
   now = () => new Date(),
   isForeground = () => true,
   report = (message) => console.error(message),
@@ -58,13 +65,23 @@ export function createMonitoringSync({
     // Só depois de gravar no banco o nativo pode apagar (spec 03, 4.3).
     const ids = [...handled.handledIds, ...invalidIds];
     if (ids.length > 0) await monitoring.acknowledgeEvents(ids);
-    const config = buildMonitoringConfig(repos, catalog(), texts(), now(), links());
+    const config = buildMonitoringConfig(
+      repos,
+      catalog(),
+      texts(),
+      now(),
+      links(),
+      await premium(),
+    );
     await monitoring.configure(config);
     await applyServiceState(monitoring, config, repos.settings.get().onboardingCompleted);
     await monitoring.checkProtection();
   }
 
-  /** Liga ao concluir o onboarding ou ao ganhar a permissão; desliga sem regra (spec 03, 5.7). */
+  /**
+   * Liga ao concluir o onboarding ou ao ganhar a permissão; desliga sem regra
+   * (spec 03, 5.7), o que inclui o gratuito (spec 05, 5.1: nenhuma regra de uso).
+   */
   async function applyServiceState(
     monitoring: MonitoringModule,
     config: MonitoringConfig,

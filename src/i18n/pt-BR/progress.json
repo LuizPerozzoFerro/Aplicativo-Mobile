@@ -17,6 +17,7 @@
     "future": "Ainda não alcançado"
   },
   "itemSubtitle": "{{title}} · {{status}}",
+  "lockedStatus": "{{status}} · disponível no Premium",
   "noContent": {
     "title": "Conteúdo indisponível",
     "description": "Os marcos ainda não estão disponíveis. Tente de novo mais tarde."

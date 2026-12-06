@@ -13,8 +13,10 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Passo 1** integrado (PR #55). **Passo 2** integrado (PR #56): o responsável aprovou o
   `setIntent` no plugin do `singleTop` e decidiu manter o Block Store (06/12). Pendentes para
   o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
-- **Passo 3 (tela de assinatura e Perfil → Assinatura)** pronto para revisão na branch
-  `fase6/tela-assinatura`. Seção "Fase 6 · Passo 3".
+- **Passo 3** integrado (PR #57), aprovado no S22 pelo responsável (06/12).
+- **Passo 4 (plano gratuito aplicado)** pronto para revisão na branch `fase6/plano-gratuito`.
+  Seção "Fase 6 · Passo 4". Ajuste da revisão: os textos vazios das estatísticas no
+  gratuito falam da janela.
 
 **Fase 5 (histórico):**
 
@@ -377,6 +379,152 @@ atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src
 14. **Período de carência ligado** em cada plano básico (decisão do responsável).
 15. A `react-native-purchases` traz `com.android.vending.BILLING`: entra na lista de
     permitidas do `check:manifest` no passo 2 (S14).
+
+## Fase 6 · Passo 4 · Plano gratuito aplicado (06/12/2026)
+
+Branch `fase6/plano-gratuito`, a partir da `main` com o PR #57.
+
+### O que entrou
+
+- **Nativo (spec 05 v0.2, 4.3), `PlanRules.kt`:**
+  - a configuração do JS ganhou `plan` (`premium`, `trialEndsAt`, `freeMilestoneMaxDay`);
+  - a partir de `trialEndsAt` sem Premium, com o app fechado:
+    - o serviço para e não sobe de novo (nem no `onCreate`, nem ao religar: `lastBootResult`
+      `plan_free`);
+    - a vigilância não manda "Proteção pausada";
+    - as preventivas são cortadas (0 no gratuito; 3 no dia do aviso e no dia do fim, para a
+      notificação do teste caber no limite de 6);
+    - os marcos ficam limitados a 7 dias;
+  - o nativo acorda no instante do fim do teste para aplicar o corte na hora;
+  - **assinatura paga nunca termina no nativo**: a renovação pode ter acontecido sem o app
+    abrir. Só o JS rebaixa, quando o serviço de assinatura confirma o fim;
+  - **compatibilidade:** `VERSION` continua 1. `plan` é opcional: configuração gravada antes
+    da Fase 6 tem acesso completo, como antes. Com `plan` presente, ele precisa estar
+    completo, senão a configuração é recusada.
+- **Regras puras em `src/domain/plan.ts`:** `getNativePlanAccess` (as mesmas do Kotlin) e
+  `shortenTrial` (ferramenta de teste). `getMilestoneDay` ganhou o corte `milestoneMaxDay`.
+- **Vetores compartilhados entre Jest e JUnit:**
+  - `plan-native.json` (novo, 20 casos: Premium, sem plano, dia do aviso, instante do fim,
+    depois da meia-noite, virada do ano);
+  - `milestone-day.json` (5 casos com `maxDay`);
+  - `notification-schedule.json` (8 cenários com `plan`: gratuito sem preventivas, dia do aviso
+    com 3, acordar no fim do teste, marco de 7 enviado e de 14 não no gratuito).
+- **Sincronização no JS:**
+  - `buildUsageRules` não manda regras de moderação nem de apps de risco no gratuito; com isso,
+    `getProtectionNeeds` dá `usageAccess` falso, o serviço para e o aviso de proteção só
+    trata das notificações (o check-in ainda precisa delas);
+  - `PremiumTracker.knownPremiumActive()` espera, uma vez por processo, a primeira resposta do
+    serviço de assinatura; `useMonitoringSync` sincroniza de novo quando o Premium muda.
+- **Telas:**
+  - **Início:** "Teste do Premium: N dias" ("termina hoje" no último dia), que abre Perfil →
+    Assinatura;
+  - **resumo do onboarding:** aviso dos 7 dias de Premium, do que fica no gratuito e de que
+    nada é cobrado;
+  - **marcos acima de 7 dias:** detalhe e vídeo com cadeado ("Disponível no Premium" e "Ver os
+    planos"); na linha do tempo, "· disponível no Premium";
+  - **estatísticas:** janela dos últimos 7 dias, com o aviso;
+  - **Perfil:** "Apps de risco" e as compulsões que não cabem no gratuito levam à tela de
+    planos.
+- **Ferramenta de teste (só development, adiantada do passo 8):** Perfil → "Monitoramento
+  (base)" → Assinatura → "Encurtar o teste: termina em 2 minutos". Guarda o teste original
+  (`quedo-dev-tools.db`) e "Voltar ao teste original" o devolve. Usa
+  `settings.replaceTrial`, que só essa ferramenta chama.
+
+### Interpretações (para o planejamento)
+
+- **Estatísticas no gratuito:**
+  - a lista do histórico de sequências fica escondida;
+  - as sequências atual e maior contam todo o histórico (são a streak, que o gratuito tem);
+  - check-ins, recaídas, botão de emergência e vitórias contam só os últimos 7 dias;
+  - as estatísticas da moderação ficam como estão, porque o passo 5 pausa os vídeos curtos.
+- **Ficam para o passo 5:** a pausa dos vídeos curtos, a tela de transição, as notificações do
+  teste, o filtro por tipo de compulsão no nativo e a tela de adicionar compulsão no gratuito.
+
+### Testes
+
+- **Jest:** 1316 (eram 1255), com `__tests__/freePlan.test.tsx` (novo, 18 testes sobre as
+  rotas reais) e os vetores.
+- **JUnit:** 100, com `PlanRulesTest` (novo) e os vetores.
+- **Mutações de controle:**
+  - 10 no JS, todas pegas (entre elas, o cadeado do vídeo);
+  - 9 no Kotlin, todas compiladas e pegas (entre elas, "sem acordar no fim do teste").
+- A primeira verificação completa pegou um teste que faltava atualizar: `src/data/changes.test.ts`
+  lista as funções que gravam, e `settings.replaceTrial` entrou nela.
+
+### No S22 (06/12, 19:28 a 20:10, development pelo Metro, build novo)
+
+Blocos aprovados pelo responsável antes. Tudo preparado e desfeito pelas ferramentas do app;
+pelo `adb`, só leitura.
+
+- **A · Preparação:**
+  - o Premium de teste do Test Store ainda estava ativo, renovando. Passei para o serviço falso,
+    sem compra: "teste de 7 dias", Premium inativo;
+  - o Início mostrou "Teste do Premium: 6 dias" (o teste termina em 12/12);
+  - o serviço estava desligado antes do roteiro: os dados do aparelho têm só "Conteúdo adulto",
+    sem apps de risco, e sem regras o serviço não roda (comportamento da Fase 4). Para o bloco B,
+    marquei um app inofensivo (Afinador) em Perfil → Apps de risco. O serviço subiu, e o
+    nativo recebeu `plan` com `premium` false e o fim em 12/12, 18:32:42.
+- **B · Fim do teste com o app fechado:**
+  - "Encurtar o teste" levou o fim para 19:36:31, e o nativo recebeu o fim novo na hora;
+  - fechei o app pelos recentes. O processo continuou pelo serviço em primeiro plano;
+  - 19:36:34: a notificação fixa sumiu. 19:36:39: o serviço parou (pela checagem do próprio
+    serviço, antes dos alarmes);
+  - os alarmes do fim (janela de até 10 minutos) dispararam até 19:38:05, sem "Proteção
+    pausada" e sem nenhuma outra notificação;
+  - depois, o único alarme do Quedo era o check-in das 21h.
+- **C · Religar (S15):**
+  - o responsável reiniciou o S22 e desbloqueou, sem abrir o app. Nenhuma notificação do Quedo
+    apareceu;
+  - pelo `adb`: boot às 20:01:15 com `lastBootResult` `plan_free`; o serviço não subiu (os
+    inícios continuaram em 2); nenhuma notificação; o alarme do check-in das 21h reagendado.
+- **D · Telas e configuração no gratuito:**
+  - **configuração do nativo** (lida pelo `adb`, depois de abrir o app):
+    - `plan` com `premium` false e o fim às 19:36:31, ou seja, gratuito;
+    - sem regras de apps de risco nem de moderação, e `active` false;
+    - check-in às 21h (`checkInMinutes` 1260), com o alarme agendado;
+    - marcos: a lista do catálogo continua (1 a 365), e o corte em 7 vem de
+      `freeMilestoneMaxDay`;
+  - **preventivas:** marquei em Gatilhos uma faixa das 20h30. A configuração passou a ter
+    `startMinutes: [1230]`, mas o único alarme continuou o das 21h. Sem o corte, o nativo
+    acordaria às 20h30 para a preventiva;
+  - **marcos:** a streak do aparelho tem 5 dias, então não dá para ver um marco de 14 dias
+    sair. O corte está coberto pelos vetores e pelo JUnit;
+  - **Início:** sem os dias do teste e sem aviso de proteção (notificações permitidas);
+  - **Progresso:** "Marco de teste A: 14 dias · Ainda não alcançado · disponível no Premium"
+    (e o de 30); o detalhe e o vídeo do marco de 14 dias com o cadeado e "Ver os planos";
+  - **Estatísticas:** o aviso da janela de 7 dias com "Ver os planos", sequência atual e maior,
+    sem o histórico de sequências e sem o cartão de apps de risco;
+  - **Perfil:**
+    - "Apps de risco · Disponível no Premium", que abre a tela de planos;
+    - Assinatura "Gratuito";
+    - em "O que você quer mudar", vídeos curtos com "Disponível no Premium" e "Ver os planos".
+- **E · Desfazer:**
+  - "Voltar ao teste original" devolveu o fim em 12/12, 18:32:42. O serviço e a notificação
+    fixa voltaram;
+  - tirei a faixa das 20h30 e o Afinador, e o serviço desligou como antes;
+  - voltei ao Test Store: "Premium", e o nativo com `premium` true.
+
+### Ajuste da revisão (PR #58, 06/12)
+
+- **Estatísticas no gratuito:** na revisão, o responsável pediu que os textos vazios que
+  dependem da janela falem dela. Com zero itens na janela, aparecem:
+  - recaídas: "Nenhuma recaída nos últimos 7 dias";
+  - check-ins: "Nenhum check-in nos últimos 7 dias";
+  - botão de emergência: "O botão de emergência não foi usado nos últimos 7 dias";
+  - vitórias: "Nenhuma vitória nos últimos 7 dias".
+- Todos têm a forma de 1 dia; o número é o tamanho da janela, e por isso não há forma de zero.
+- No teste e no Premium, os textos continuam os de sempre.
+- As vitórias por origem ("No botão de emergência: nenhuma vitória") não falam de tempo e
+  ficaram como estão.
+- Teste novo em `freePlan.test.tsx`. 2 mutações de controle, ambas pegas: ignorar a janela, e
+  usar o texto da janela também no Premium.
+
+### Fica para o passo 5 (ordem da spec, seção 6)
+
+- O aviso de fim do teste e a notificação de fim (S3 e a parte "notificação de fim chega" do
+  S4);
+- a tela de transição (S5);
+- a pausa dos vídeos curtos e "ativar conteúdo adulto" (S6).
 
 ## Fase 6 · Passo 3 · Tela de assinatura e Perfil → Assinatura (06/12/2026)
 

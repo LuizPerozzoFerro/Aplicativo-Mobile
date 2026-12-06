@@ -12,6 +12,7 @@ import {
   isMilestoneLocked,
   isTrialActive,
   needsTrialOnOpen,
+  shortenTrial,
   TRIAL_DURATION_MS,
   type PlanState,
 } from './plan';
@@ -25,6 +26,14 @@ describe('teste de 7 dias: datas', () => {
     expect(TRIAL_DURATION_MS).toBe(604_800_000);
     expect(TRIAL.startedAt).toEqual(STARTED);
     expect(TRIAL.endsAt).toEqual(new Date(2026, 11, 12, 15, 32));
+  });
+
+  it('ferramenta de teste: termina daqui a N minutos, com a duração normal', () => {
+    const now = new Date(2026, 11, 6, 10, 0);
+    const trial = shortenTrial(now, 2);
+    expect(trial.endsAt).toEqual(new Date(2026, 11, 6, 10, 2));
+    expect(trial.endsAt.getTime() - trial.startedAt.getTime()).toBe(TRIAL_DURATION_MS);
+    expect(isTrialActive(trial, now)).toBe(true);
   });
 
   it('vale até o instante do fim, que já não conta', () => {

@@ -20,6 +20,7 @@ const CONFIG: MonitoringConfig = {
   },
   preventive: { weekdays: [], startMinutes: [], emotions: [] },
   motivation: null,
+  plan: { premium: false, trialEndsAt: null, freeMilestoneMaxDay: 7 },
   texts: {
     channels: { tracking: 'a', alerts: 'b', reminders: 'c' },
     ongoing: { title: 'd', text: 'e' },

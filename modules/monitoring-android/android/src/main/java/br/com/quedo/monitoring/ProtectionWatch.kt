@@ -37,6 +37,11 @@ object ProtectionRules {
     val current: Snapshot,
     /** Se o monitoramento deve estar ligado. */
     val active: Boolean,
+    /**
+     * Se o plano permite o monitoramento agora (spec 05, 4.3). No fim do teste
+     * sem Premium o serviço para de propósito: nenhuma "Proteção pausada".
+     */
+    val planAllowsMonitoring: Boolean,
     /** Se alguma regra usa a tela de interrupção. */
     val needsOverlay: Boolean,
     val running: Boolean,
@@ -62,7 +67,7 @@ object ProtectionRules {
       if (previous.overlay && !current.overlay) add(OVERLAY)
     }
     val reasons = buildList {
-      if (!input.active) return@buildList
+      if (!input.active || !input.planAllowsMonitoring) return@buildList
       if (USAGE_ACCESS in lost) add(USAGE_ACCESS)
       if (OVERLAY in lost && input.needsOverlay) add(OVERLAY)
       if (stalled(input)) add(SERVICE_STOPPED)
@@ -108,12 +113,14 @@ object ProtectionWatch {
       notifications = Permissions.notificationsEnabled(context),
       overlay = Permissions.canDrawOverlays(context),
     )
+    val config = ConfigStore.get(context)
     val decision = ProtectionRules.decide(
       ProtectionRules.Input(
         previous = load(context),
         current = current,
         active = MonitoringState.isActive(context),
-        needsOverlay = ProtectionRules.needsOverlay(ConfigStore.get(context)),
+        planAllowsMonitoring = PlanRules.monitoringAllowed(config, now),
+        needsOverlay = ProtectionRules.needsOverlay(config),
         running = MonitoringService.isRunning,
         lastCheckAt = MonitoringState.lastCheckAt(context),
         startRequestedAt = MonitoringState.startRequestedAt(context),

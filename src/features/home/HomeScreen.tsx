@@ -13,6 +13,7 @@ import { AbstinenceCard } from './AbstinenceCard';
 import { loadHomeCards } from './homeCards';
 import { ModerationCard } from './ModerationCard';
 import { ProtectionNotice } from './ProtectionNotice';
+import { TrialDaysLeft } from './TrialDaysLeft';
 
 function load() {
   const now = new Date();
@@ -52,6 +53,7 @@ export function HomeScreen() {
   return (
     <Screen edges={['top']}>
       <Text variant="title">{t('tabs:home')}</Text>
+      <TrialDaysLeft now={snapshot.now} />
       <Button
         testID="home-emergency"
         label={t('emergency')}

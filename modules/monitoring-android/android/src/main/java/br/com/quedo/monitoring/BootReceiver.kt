@@ -27,6 +27,8 @@ class BootReceiver : BroadcastReceiver() {
     val now = System.currentTimeMillis()
     val result = when {
       !MonitoringState.isActive(context) -> MonitoringState.BootResult.INACTIVE
+      // Fim do teste sem Premium: o serviço não volta, nem depois de religar (spec 05, 4.3).
+      !PlanRules.monitoringAllowed(ConfigStore.get(context), now) -> MonitoringState.BootResult.PLAN_FREE
       // Sem acesso ao uso o serviço não tem o que fazer. `ProtectionWatch`,
       // logo abaixo, avisa o usuário.
       !Permissions.hasUsageAccess(context) -> MonitoringState.BootResult.NO_USAGE_ACCESS

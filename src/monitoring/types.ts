@@ -13,6 +13,7 @@
 import type { CheckInAnswer } from '@/domain/checkIn';
 import type { CompulsionType } from '@/domain/compulsion';
 import type { InterruptionResponse } from '@/domain/monitoring';
+import type { NativePlan } from '@/domain/plan';
 import type { DayFailureReason } from '@/domain/streak';
 import type { Emotion, Weekday } from '@/domain/triggers';
 
@@ -129,6 +130,12 @@ export type MonitoringConfig = {
   readonly motivation: string | null;
   /** Todos os textos que o nativo exibe, já traduzidos (spec 03, 4.2). */
   readonly texts: MonitoringTexts;
+  /**
+   * O plano (spec 05, 4.3): no fim do teste sem Premium, o nativo para o
+   * serviço, corta as preventivas e limita os marcos sozinho. Regras em
+   * `getNativePlanAccess` (src/domain/plan.ts) e no PlanRules.kt.
+   */
+  readonly plan: NativePlan;
 };
 
 export const MONITORING_CONFIG_VERSION = 1;

@@ -98,6 +98,11 @@ export type SettingsRepository = {
    * só apagar os dados ou reinstalar, spec 05, 3).
    */
   startTrial(startedAt: Date): Trial;
+  /**
+   * Troca o teste guardado. Só a ferramenta de teste do development (spec 05,
+   * 5.12: encurtar o teste e voltar ao original).
+   */
+  replaceTrial(trial: Trial): void;
 };
 
 export type CompulsionRepository = {
@@ -494,6 +499,13 @@ export function createRepositories(
         .where(eq(settings.id, SETTINGS_ID))
         .run();
       return trial;
+    },
+    replaceTrial(trial) {
+      settingsRepository.get();
+      db.update(settings)
+        .set({ trialStartedAt: trial.startedAt, trialEndsAt: trial.endsAt })
+        .where(eq(settings.id, SETTINGS_ID))
+        .run();
     },
   };
 

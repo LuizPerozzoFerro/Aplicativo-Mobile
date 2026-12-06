@@ -85,9 +85,14 @@ object NotificationCenter {
     return power.isInteractive && !keyguard.isKeyguardLocked
   }
 
-  /** Sem serviço rodando para perceber o desbloqueio, o recomeço sai às 9h (spec 03, 5.4). */
+  /**
+   * Sem serviço rodando para perceber o desbloqueio, o recomeço sai às 9h (spec
+   * 03, 5.4). No gratuito o serviço não roda (spec 05, 4.3).
+   */
   private fun canWaitForUnlock(context: Context): Boolean =
-    MonitoringState.isActive(context) && Permissions.hasUsageAccess(context)
+    MonitoringState.isActive(context) &&
+      Permissions.hasUsageAccess(context) &&
+      PlanRules.monitoringAllowed(ConfigStore.get(context), System.currentTimeMillis())
 
   private fun preventiveBody(config: JSONObject, minutes: Int, now: Long): String {
     val copy = config.getJSONObject("texts").getJSONObject("notifications").getJSONObject("preventive")

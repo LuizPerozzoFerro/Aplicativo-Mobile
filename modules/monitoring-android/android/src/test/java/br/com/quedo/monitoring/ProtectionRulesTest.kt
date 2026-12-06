@@ -16,13 +16,32 @@ class ProtectionRulesTest {
     previous: Snapshot? = all,
     current: Snapshot = all,
     active: Boolean = true,
+    planAllowsMonitoring: Boolean = true,
     needsOverlay: Boolean = true,
     running: Boolean = true,
     lastCheckAt: Long = now,
     startRequestedAt: Long = 0L,
-  ) = Input(previous, current, active, needsOverlay, running, lastCheckAt, startRequestedAt, now)
+  ) = Input(previous, current, active, planAllowsMonitoring, needsOverlay, running, lastCheckAt, startRequestedAt, now)
 
   private fun decide(input: Input) = ProtectionRules.decide(input)
+
+  @Test
+  fun endOfTrialStopsOnPurposeWithoutPausedWarning() {
+    // Spec 05, 4.3: o serviço parou porque o teste terminou sem Premium.
+    val stopped = input(running = false, lastCheckAt = now - ProtectionRules.STALL_MS, planAllowsMonitoring = false)
+    assertEquals(emptyList<String>(), decide(stopped).pausedReasons)
+    // Controle: o mesmo serviço parado, com o plano permitindo, é "Proteção pausada".
+    assertEquals(listOf(ProtectionRules.SERVICE_STOPPED), decide(stopped.copy(planAllowsMonitoring = true)).pausedReasons)
+  }
+
+  @Test
+  fun endOfTrialStillRecordsLostPermissionsButDoesNotWarn() {
+    val decision = decide(
+      input(current = all.copy(usageAccess = false, overlay = false), running = false, planAllowsMonitoring = false),
+    )
+    assertEquals(listOf("usageAccess", "overlay"), decision.lost)
+    assertEquals(emptyList<String>(), decision.pausedReasons)
+  }
 
   @Test
   fun nothingChangedNothingHappens() {
