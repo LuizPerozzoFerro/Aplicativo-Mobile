@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { getRepositories } from '@/data/bootstrap';
 import { isCompulsionType, type CompulsionType } from '@/domain/compulsion';
 import { addCalendarDays, fromDayKey } from '@/domain/day';
+import { getStatsWindowStart, type PlanAccess } from '@/domain/plan';
 import {
   splitMinutes,
   type EmergencySummary,
@@ -14,6 +15,7 @@ import {
   type VictorySummary,
 } from '@/domain/statistics';
 import { useLiveSnapshot } from '@/features/milestones/useLiveSnapshot';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { useAppTargets } from '@/features/setup/appTargets';
 import { formatDate } from '@/i18n/format';
 import { Button, Card, ChipGroup, EmptyState, Screen, Text, useTheme } from '@/ui';
@@ -64,9 +66,10 @@ export function StatsScreen() {
   const { t } = useTranslation(['stats', 'tabs', 'common']);
   const params = useLocalSearchParams<{ compulsion?: string }>();
   const [appFilter, setAppFilter] = useState<string | null>(null);
+  const { access } = usePlanAccess();
   const load = useCallback(
-    (now: Date) => loadStats(getRepositories(), now, appFilter),
-    [appFilter],
+    (now: Date) => loadStats(getRepositories(), now, appFilter, getStatsWindowStart(access, now)),
+    [appFilter, access],
   );
   const { now, data } = useLiveSnapshot(load);
   const usageAccess = useUsageAccess();
@@ -83,6 +86,7 @@ export function StatsScreen() {
   return (
     <Screen edges={['top']}>
       <Text variant="title">{t('tabs:stats')}</Text>
+      {access.statsWindowDays === null ? null : <FreeWindowCard days={access.statsWindowDays} />}
       {selected === null ? (
         <EmptyState
           testID="stats-empty"
@@ -117,7 +121,7 @@ export function StatsScreen() {
               onAppChange={setAppFilter}
             />
           ) : (
-            <AbstinenceSections stats={selected} />
+            <AbstinenceSections stats={selected} access={access} />
           )}
         </>
       )}
@@ -155,13 +159,33 @@ function ModerationSections({
   );
 }
 
-function AbstinenceSections({ stats }: { stats: AbstinenceStats }) {
+function AbstinenceSections({ stats, access }: { stats: AbstinenceStats; access: PlanAccess }) {
   return (
     <>
-      <StreaksCard streaks={stats.streaks} relapses={stats.relapses} />
+      <StreaksCard
+        streaks={stats.streaks}
+        relapses={stats.relapses}
+        showHistory={access.statsWindowDays === null}
+      />
       <CheckInsCard stats={stats} />
-      <RiskAppsCard stats={stats} />
+      {/* Depende do monitoramento: fora do gratuito (spec 05, 5.1). */}
+      {access.riskAppsStats ? <RiskAppsCard stats={stats} /> : null}
     </>
+  );
+}
+
+/** No gratuito: o que a janela mostra e o caminho para o Premium (spec 05, 5.1). */
+function FreeWindowCard({ days }: { days: number }) {
+  const { t } = useTranslation(['stats', 'subscription']);
+  return (
+    <Card testID="stats-free-window">
+      <Text>{t('freeWindow.note', { count: days })}</Text>
+      <Button
+        label={t('subscription:lock.seePlans')}
+        variant="secondary"
+        onPress={() => router.push('/plans')}
+      />
+    </Card>
   );
 }
 
@@ -453,7 +477,16 @@ function DaysCard({ stats }: { stats: ModerationStats }) {
   );
 }
 
-function StreaksCard({ streaks, relapses }: { streaks: StreakStats; relapses?: number }) {
+function StreaksCard({
+  streaks,
+  relapses,
+  showHistory = true,
+}: {
+  streaks: StreakStats;
+  relapses?: number;
+  /** A lista das sequências é histórico: fora do gratuito (spec 05, 5.1). */
+  showHistory?: boolean;
+}) {
   const { t } = useTranslation('stats');
   const theme = useTheme();
   const days = (count: number) => t('streaks.days', { count });
@@ -465,25 +498,29 @@ function StreaksCard({ streaks, relapses }: { streaks: StreakStats; relapses?: n
       <Text variant="bodyStrong">{t('streaks.current', { days: days(streaks.current) })}</Text>
       <Text variant="bodyStrong">{t('streaks.longest', { days: days(streaks.longest) })}</Text>
       {relapses !== undefined ? <Text>{t('streaks.relapses', { count: relapses })}</Text> : null}
-      <Text variant="caption" color="textMuted">
-        {t('streaks.history')}
-      </Text>
-      <View style={{ gap: theme.spacing.xs }}>
-        {streaks.sequences.map((sequence) => (
-          <Text key={sequence.startDayKey} testID={`stats-sequence-${sequence.startDayKey}`}>
-            {sequence.endDayKey === null
-              ? t('streaks.itemCurrent', {
-                  from: fullDate(sequence.startDayKey),
-                  days: days(sequence.days),
-                })
-              : t('streaks.item', {
-                  from: fullDate(sequence.startDayKey),
-                  to: fullDate(sequence.endDayKey),
-                  days: days(sequence.days),
-                })}
+      {showHistory ? (
+        <>
+          <Text variant="caption" color="textMuted">
+            {t('streaks.history')}
           </Text>
-        ))}
-      </View>
+          <View style={{ gap: theme.spacing.xs }}>
+            {streaks.sequences.map((sequence) => (
+              <Text key={sequence.startDayKey} testID={`stats-sequence-${sequence.startDayKey}`}>
+                {sequence.endDayKey === null
+                  ? t('streaks.itemCurrent', {
+                      from: fullDate(sequence.startDayKey),
+                      days: days(sequence.days),
+                    })
+                  : t('streaks.item', {
+                      from: fullDate(sequence.startDayKey),
+                      to: fullDate(sequence.endDayKey),
+                      days: days(sequence.days),
+                    })}
+              </Text>
+            ))}
+          </View>
+        </>
+      ) : null}
     </Card>
   );
 }

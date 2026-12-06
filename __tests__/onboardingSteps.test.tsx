@@ -500,6 +500,15 @@ describe('etapa 7: seu plano', () => {
     expect(screen.getByText('Nenhum app escolhido')).toBeOnTheScreen();
   });
 
+  it('avisa dos 7 dias de Premium e do que muda depois (spec 05, 5.2)', async () => {
+    mockRepositories.compulsions.add({ type: 'pornography', startedAt: new Date() });
+    await renderRouter(APP_DIR, { initialUrl: '/summary' });
+    const trial = within(await screen.findByTestId('summary-trial'));
+    expect(trial.getByText('Você tem 7 dias de Premium')).toBeOnTheScreen();
+    expect(trial.getByText(/continua no plano gratuito, com check-in/)).toBeOnTheScreen();
+    expect(trial.getByText('Nada é cobrado e não há nada a cancelar.')).toBeOnTheScreen();
+  });
+
   it('usa o singular para quem está sem recair há 1 dia', async () => {
     const adult = mockRepositories.compulsions.add({
       type: 'pornography',

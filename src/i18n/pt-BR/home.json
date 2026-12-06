@@ -1,5 +1,11 @@
 {
   "emergency": "Emergência",
+  "trial": {
+    "daysLeft_zero": "Teste do Premium: termina hoje",
+    "daysLeft_one": "Teste do Premium: {{count}} dia",
+    "daysLeft_other": "Teste do Premium: {{count}} dias",
+    "hint": "Abre a sua assinatura"
+  },
   "protection": {
     "title": "Proteção pausada",
     "notifications": "Os lembretes e avisos não estão chegando.",

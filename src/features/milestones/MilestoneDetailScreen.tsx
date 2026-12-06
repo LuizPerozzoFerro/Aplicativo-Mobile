@@ -5,7 +5,10 @@ import { Linking, View } from 'react-native';
 
 import { getRepositories } from '@/data/bootstrap';
 import type { CompulsionType } from '@/domain/compulsion';
+import { isMilestoneLocked } from '@/domain/plan';
 import { getAppCatalogService } from '@/features/content/useCatalog';
+import { PremiumLock } from '@/features/plan/PremiumLock';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { Button, EmptyState, ListItem, Screen, Text, useTheme } from '@/ui';
 
 import { loadMilestoneDetail } from './milestoneData';
@@ -24,7 +27,8 @@ function hostOf(url: string): string {
  * referências (abrem no navegador do aparelho), o aviso de que o conteúdo não
  * substitui acompanhamento profissional e o vídeo: desbloqueado, botão para
  * assistir (5.6); ainda não, "Disponível ao chegar a N dias", sem mostrar o
- * vídeo; marco sem vídeo, nenhum espaço vazio.
+ * vídeo; marco sem vídeo, nenhum espaço vazio. No gratuito, acima de 7 dias,
+ * só o título e o cadeado, mesmo com o marco alcançado (spec 05, 5.1).
  */
 export function MilestoneDetailScreen({
   type,
@@ -49,6 +53,7 @@ export function MilestoneDetailScreen({
     [type, day],
   );
   const { data: detail } = useLiveSnapshot(load);
+  const { access } = usePlanAccess();
   const back = (
     <Button label={t('common:actions.back')} variant="text" onPress={() => router.back()} />
   );
@@ -67,6 +72,15 @@ export function MilestoneDetailScreen({
   }
 
   const { milestone, unlocked } = detail;
+  if (isMilestoneLocked(milestone.day, access)) {
+    return (
+      <Screen testID="milestone-locked">
+        <Text color="textMuted">{t('days', { count: milestone.day })}</Text>
+        <PremiumLock title={milestone.title} testID="milestone-premium-lock" />
+        {back}
+      </Screen>
+    );
+  }
   return (
     <Screen testID="milestone-detail">
       <View style={{ gap: theme.spacing.xs }}>

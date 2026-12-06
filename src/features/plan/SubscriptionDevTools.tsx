@@ -4,7 +4,7 @@ import { DevSettings } from 'react-native';
 
 import { variant } from '@/config/variant';
 import { getRepositories } from '@/data/bootstrap';
-import { getPlanState, type PlanState } from '@/domain/plan';
+import { getPlanState, shortenTrial, type PlanState } from '@/domain/plan';
 import { formatDate } from '@/i18n/format';
 import {
   devSubscriptionChoice,
@@ -19,19 +19,47 @@ import {
 } from '@/subscription';
 import { Button, Text } from '@/ui';
 
+import { trialTestStore } from './trialTestStore';
 import { usePremium } from './usePremium';
+
+/** Quanto tempo o teste encurtado ainda dura (spec 05, 5.12: "termina em 2 minutos"). */
+const SHORT_TRIAL_MINUTES = 2;
 
 // Ferramenta de teste da assinatura (spec 05, 5.12; passo 2), só na tela de
 // conferência do development: qual serviço está em uso, o estado do Premium
 // (sem dados pessoais), os planos e os preços, comprar e restaurar, e a troca
-// entre o Test Store e o serviço falso. As ferramentas completas (forçar o
-// plano, encurtar o teste) vêm no passo 8.
+// entre o Test Store e o serviço falso, e encurtar o teste de 7 dias (passo 4,
+// para conferir o fim do teste com o app fechado). As outras (forçar o plano,
+// disparar as notificações do teste) vêm no passo 8.
 export function SubscriptionDevTools() {
   const { t } = useTranslation('dev');
   const subscription = getSubscription();
   const { premium, stale } = usePremium();
   const [plans, setPlans] = useState<readonly SubscriptionPlan[] | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const [trial, setTrial] = useState(() => getRepositories().settings.getTrial());
+  const [original, setOriginal] = useState(() => trialTestStore.read());
+
+  /** Guarda o original (só o primeiro) e troca pelo teste que termina em 2 minutos. */
+  const shorten = () => {
+    const settings = getRepositories().settings;
+    const current = settings.getTrial();
+    if (current === null) return;
+    if (trialTestStore.read() === null) trialTestStore.save(current);
+    settings.replaceTrial(shortenTrial(new Date(), SHORT_TRIAL_MINUTES));
+    setTrial(settings.getTrial());
+    setOriginal(trialTestStore.read());
+  };
+
+  const restoreTrial = () => {
+    const saved = trialTestStore.read();
+    if (saved === null) return;
+    const settings = getRepositories().settings;
+    settings.replaceTrial(saved);
+    trialTestStore.clear();
+    setTrial(settings.getTrial());
+    setOriginal(null);
+  };
 
   const kindTexts = {
     revenuecat: t('subscription.kinds.revenuecat'),
@@ -101,7 +129,7 @@ export function SubscriptionDevTools() {
   };
 
   const planState = getPlanState({
-    trial: getRepositories().settings.getTrial(),
+    trial,
     premiumActive: premium?.active ?? false,
     now: new Date(),
   });
@@ -117,6 +145,14 @@ export function SubscriptionDevTools() {
           : t('subscription.keyConfigured')}
       </Text>
       <Text>{t('subscription.planState', { state: planTexts[planState] })}</Text>
+      <Text>
+        {trial === null
+          ? t('subscription.trialNone')
+          : t('subscription.trialEnds', {
+              date: formatDate(trial.endsAt, { dateStyle: 'short', timeStyle: 'medium' }),
+            })}
+      </Text>
+      {original ? <Text>{t('subscription.trialShortened')}</Text> : null}
       <Text>
         {premium === null
           ? t('subscription.premiumUnknown')
@@ -157,6 +193,16 @@ export function SubscriptionDevTools() {
         variant="secondary"
         onPress={() => void restore()}
       />
+
+      <Button
+        label={t('subscription.shortenTrial')}
+        variant="secondary"
+        disabled={trial === null}
+        onPress={shorten}
+      />
+      {original ? (
+        <Button label={t('subscription.restoreTrial')} variant="secondary" onPress={restoreTrial} />
+      ) : null}
 
       {fake ? (
         <>

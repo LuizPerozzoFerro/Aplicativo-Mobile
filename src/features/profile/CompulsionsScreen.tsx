@@ -6,16 +6,20 @@ import { View } from 'react-native';
 import { getRepositories } from '@/data/bootstrap';
 import { COMPULSION_TYPES, type CompulsionType } from '@/domain/compulsion';
 import { getCompulsionChoiceProblem } from '@/domain/onboarding';
+import { canBeActive } from '@/domain/plan';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { Button, Card, confirmDialog, Screen, Text, useTheme } from '@/ui';
 
 /**
  * Minhas escolhas (spec 02, seção 4.6): adicionar a compulsão que falta, que
  * abre a configuração dela, ou remover uma, com confirmação, porque o
- * histórico dela é apagado. Pelo menos uma precisa continuar.
+ * histórico dela é apagado. Pelo menos uma precisa continuar. No gratuito,
+ * adicionar o que é só do Premium (vídeos curtos) leva aos planos (spec 05, 5.1).
  */
 export function CompulsionsScreen() {
-  const { t } = useTranslation(['profile', 'onboarding', 'common']);
+  const { t } = useTranslation(['profile', 'onboarding', 'common', 'subscription']);
   const theme = useTheme();
+  const { access } = usePlanAccess();
   const [compulsions, setCompulsions] = useState(() => getRepositories().compulsions.list());
   // Volta da tela de adicionar: recarrega.
   useFocusEffect(useCallback(() => setCompulsions(getRepositories().compulsions.list()), []));
@@ -72,11 +76,20 @@ export function CompulsionsScreen() {
                   </Text>
                 ) : null}
               </View>
-            ) : (
+            ) : canBeActive(type, access) ? (
               <Button
                 label={t('compulsions.add')}
                 onPress={() => router.push({ pathname: '/edit/add-compulsion', params: { type } })}
               />
+            ) : (
+              <View style={{ gap: theme.spacing.xs }}>
+                <Text color="textMuted">{t('subscription:lock.available')}</Text>
+                <Button
+                  testID={`profile-compulsion-${type}-plans`}
+                  label={t('subscription:lock.seePlans')}
+                  onPress={() => router.push('/plans')}
+                />
+              </View>
             )}
           </Card>
         );

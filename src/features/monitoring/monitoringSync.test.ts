@@ -47,12 +47,14 @@ const TEXTS: MonitoringTexts = {
 let repositories: Repositories;
 let fake: FakeMonitoringModule;
 let report: jest.Mock;
+let premium: boolean;
 
 beforeEach(async () => {
   const { db } = await createTestDatabase();
   repositories = createRepositories(db, () => NOW);
   fake = new FakeMonitoringModule({ now: () => NOW });
   report = jest.fn();
+  premium = true;
 });
 
 const createSync = (target = fake, isForeground = () => true) =>
@@ -73,6 +75,7 @@ const createSync = (target = fake, isForeground = () => true) =>
       emergencyFromInterruption: 'quedo-dev://emergency?source=interruption',
     }),
     now: () => NOW,
+    premium: async () => premium,
     report,
   });
 
@@ -233,6 +236,47 @@ describe('liga e desliga o serviço (spec 03, 5.7)', () => {
     repositories.compulsions.remove(id);
     await sync.sync();
     expect((await target.getServiceStatus()).active).toBe(false);
+  });
+
+  describe('plano (spec 05, 4.3 e 5.1)', () => {
+    /** Teste terminado em 07/11, 09:59 local: às 10:00 (NOW) já é gratuito. */
+    const endedTrial = () => repositories.settings.startTrial(new Date('2026-10-31T12:59:00.000Z'));
+
+    it('no fim do teste sem Premium, desliga o serviço e envia o plano ao nativo', async () => {
+      const target = granted();
+      addRule();
+      repositories.settings.setOnboardingCompleted(true);
+      await target.startMonitoring();
+      const trial = endedTrial();
+      premium = false;
+      await createSync(target).sync();
+      expect((await target.getServiceStatus()).active).toBe(false);
+      expect(target.getLastConfig()?.plan).toEqual({
+        premium: false,
+        trialEndsAt: trial.endsAt.getTime(),
+        freeMilestoneMaxDay: 7,
+      });
+    });
+
+    it('com o Premium, depois do fim do teste, liga', async () => {
+      const target = granted();
+      addRule();
+      repositories.settings.setOnboardingCompleted(true);
+      endedTrial();
+      premium = true;
+      await createSync(target).sync();
+      expect(await target.getServiceStatus()).toMatchObject({ active: true, running: true });
+    });
+
+    it('durante o teste, sem Premium, liga', async () => {
+      const target = granted();
+      addRule();
+      repositories.settings.setOnboardingCompleted(true);
+      repositories.settings.startTrial(new Date('2026-11-05T13:00:00.000Z'));
+      premium = false;
+      await createSync(target).sync();
+      expect(await target.getServiceStatus()).toMatchObject({ active: true, running: true });
+    });
   });
 
   it('confere a proteção a cada rodada', async () => {

@@ -33,6 +33,11 @@ export type MilestoneDayInput = {
   readonly today: string;
   readonly compulsions: readonly MilestoneDayCompulsion[];
   readonly nativeBreaks: readonly NativeBreak[];
+  /**
+   * Marcos com notificação até este dia; null ou ausente = todos. No gratuito,
+   * o corte de 7 dias (spec 05, 4.3 e 5.1).
+   */
+  readonly milestoneMaxDay?: number | null;
 };
 
 export type MilestoneDayResult = {
@@ -69,6 +74,7 @@ export function getMilestoneDay(input: MilestoneDayInput): MilestoneDayResult {
   const today = fromDayKey(input.today);
   if (today === null) return { restartDay: false, compulsionIds: [], due: false };
   const yesterday = toDayKey(addCalendarDays(today, -1));
+  const maxDay = input.milestoneMaxDay ?? null;
 
   let restartDay = false;
   const compulsionIds: number[] = [];
@@ -82,6 +88,7 @@ export function getMilestoneDay(input: MilestoneDayInput): MilestoneDayResult {
 
     const streak = calendarDaysBetween(baseDay, today);
     if (streak < 1 || !compulsion.milestoneDays.includes(streak)) continue;
+    if (maxDay !== null && streak > maxDay) continue;
     if (compulsion.quietUntilDayKey !== null && input.today <= compulsion.quietUntilDayKey)
       continue;
     if (compulsion.celebratedOnDayKey === input.today) continue;

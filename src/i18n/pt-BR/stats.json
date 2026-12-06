@@ -78,6 +78,10 @@
     "failed": "Reprovados: {{count}}",
     "explanation": "Aprovado é o dia que terminou sem ser reprovado, mesmo que tenha passado um pouco do limite."
   },
+  "freeWindow": {
+    "note_one": "No plano gratuito, check-ins, recaídas, botão de emergência e vitórias mostram o último dia. As sequências atual e maior contam todo o seu histórico.",
+    "note_other": "No plano gratuito, check-ins, recaídas, botão de emergência e vitórias mostram os últimos {{count}} dias. As sequências atual e maior contam todo o seu histórico."
+  },
   "streaks": {
     "title": "Sequências",
     "days_zero": "0 dias",

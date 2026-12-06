@@ -34,6 +34,13 @@ class NotificationPlanTest {
     val starts = json.getJSONArray("startMinutes")
     val restart = json.getJSONArray("restartDayKeys")
     val milestones = json.optJSONArray("milestones")
+    val plan = json.optJSONObject("plan")?.let {
+      PlanRules.Plan(
+        it.getBoolean("premium"),
+        if (it.isNull("trialEndsAt")) null else millis(it.getString("trialEndsAt"), ZONE),
+        it.getInt("freeMilestoneMaxDay"),
+      )
+    }
     return NotificationPlan.Config(
       checkIn,
       (0 until weekdays.length()).map { weekdays.getInt(it) }.toSet(),
@@ -51,7 +58,13 @@ class NotificationPlanTest {
           if (c.isNull("celebratedOn")) null else c.getString("celebratedOn"),
         )
       },
+      plan,
     )
+  }
+
+  private companion object {
+    /** O fuso dos vetores de agendamento. */
+    val ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
   }
 
   private fun label(item: NotificationPlan.Item) = when (item) {
@@ -65,6 +78,7 @@ class NotificationPlanTest {
   fun scheduleVectors() {
     val vectors = JSONObject(File(dir, "notification-schedule.json").readText(Charsets.UTF_8))
     val zone = ZoneId.of(vectors.getString("zone"))
+    assertEquals(ZONE, zone)
     val scenarios = vectors.getJSONArray("scenarios")
     assertTrue(scenarios.length() > 10)
 

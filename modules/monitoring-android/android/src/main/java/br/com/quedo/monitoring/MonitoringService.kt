@@ -95,8 +95,9 @@ class MonitoringService : Service() {
       ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
     )
 
-    // Recriado pelo sistema depois de o monitoramento ter sido desligado: sai.
-    if (!MonitoringState.isActive(this)) {
+    // Recriado pelo sistema depois de o monitoramento ter sido desligado, ou
+    // com o teste terminado sem Premium (spec 05, 4.3): sai.
+    if (!MonitoringState.isActive(this) || !planAllowsMonitoring()) {
       stopSelf()
       return
     }
@@ -152,7 +153,17 @@ class MonitoringService : Service() {
     super.onDestroy()
   }
 
+  private fun planAllowsMonitoring(): Boolean =
+    PlanRules.monitoringAllowed(ConfigStore.get(this), System.currentTimeMillis())
+
   private fun checkOnce() {
+    // Fim do teste sem Premium, com o app fechado (spec 05, 4.3): para de
+    // propósito, sem "Proteção pausada" (a vigilância consulta o mesmo plano) e
+    // sem voltar (START_STICKY não recria um serviço parado pelo stopSelf).
+    if (!planAllowsMonitoring()) {
+      stopSelf()
+      return
+    }
     MonitoringState.recordCheck(this, System.currentTimeMillis())
     ProtectionWatch.run(this)
     // Sem o acesso ao uso não há o que medir, e a notificação de "Proteção

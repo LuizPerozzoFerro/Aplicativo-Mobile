@@ -187,10 +187,16 @@ function moderationStats(
   };
 }
 
+/** O dia está na janela do plano? (null = todo o histórico) */
+function inWindow(dayKey: string, windowStart: string | null): boolean {
+  return windowStart === null || dayKey >= windowStart;
+}
+
 function abstinenceStats(
   repositories: Repositories,
   compulsion: UserCompulsion,
   now: Date,
+  windowStart: string | null,
 ): AbstinenceStats {
   const screens = repositories.monitoringEvents.listInterruptions(compulsion.id);
   // Só os avisos dos apps de risco: a abstinência não tem limite somado.
@@ -203,9 +209,13 @@ function abstinenceStats(
     streaks: streaksOf(repositories, compulsion, now),
     relapses: repositories.relapses
       .listByCompulsion(compulsion.id)
-      .filter((relapse) => relapse.dayKey <= toDayKey(now)).length,
+      .filter((relapse) => relapse.dayKey <= toDayKey(now) && inWindow(relapse.dayKey, windowStart))
+      .length,
     checkIns: summarizeCheckIns(
-      repositories.checkIns.listByCompulsion(compulsion.id).map((checkIn) => checkIn.answer),
+      repositories.checkIns
+        .listByCompulsion(compulsion.id)
+        .filter((checkIn) => inWindow(checkIn.dayKey, windowStart))
+        .map((checkIn) => checkIn.answer),
     ),
     notifications: alerts.length,
     alertHistoryPartial: isAlertHistoryPartial(compulsion),
@@ -219,12 +229,15 @@ function abstinenceStats(
 /**
  * Tudo o que a aba Estatísticas mostra: cada compulsão ativa, na ordem do
  * Início, e a seção geral. `appFilter`: o app escolhido no filtro de uso da
- * moderação (null = todos).
+ * moderação (null = todos). `windowStart`: primeiro dia da janela do plano
+ * (spec 05, 5.1: no gratuito, os últimos 7 dias para check-ins, recaídas,
+ * emergência e vitórias; as sequências contam todo o histórico); null = tudo.
  */
 export function loadStats(
   repositories: Repositories,
   now: Date,
   appFilter: string | null = null,
+  windowStart: string | null = null,
 ): Stats {
   const compulsions = repositories.compulsions
     .list()
@@ -232,9 +245,11 @@ export function loadStats(
     .map((compulsion) =>
       getCompulsionDefinition(compulsion.type).mechanic === 'moderation'
         ? moderationStats(repositories, compulsion, now, appFilter)
-        : abstinenceStats(repositories, compulsion, now),
+        : abstinenceStats(repositories, compulsion, now, windowStart),
     );
-  const sessions = repositories.emergencySessions.list();
+  const sessions = repositories.emergencySessions
+    .list()
+    .filter((session) => inWindow(toDayKey(session.startedAt), windowStart));
   return {
     compulsions,
     emergency: summarizeEmergency(sessions),
@@ -244,6 +259,7 @@ export function loadStats(
       interruptionResponses: repositories.compulsions
         .list()
         .flatMap((compulsion) => repositories.monitoringEvents.listInterruptions(compulsion.id))
+        .filter((event) => inWindow(event.dayKey, windowStart))
         .map((event) => event.response),
     }),
   };

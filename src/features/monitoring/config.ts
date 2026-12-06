@@ -5,6 +5,7 @@ import { getDailyLimitToday } from '@/domain/dailyLimit';
 import { addCalendarDays, startOfDay, toDayKey } from '@/domain/day';
 import { getMilestoneDays, getStreakSegments } from '@/domain/milestones';
 import { getPreventiveStartMinutes, RISK_APP_DAILY_LIMIT_MINUTES } from '@/domain/monitoring';
+import { FREE_MILESTONE_MAX_DAY, getPlanAccess, getPlanState } from '@/domain/plan';
 import { getRestartDayKeys, type RestartInput } from '@/domain/restart';
 import { getStreakBase } from '@/domain/streak';
 import { parseTimeRange, type TimeRange } from '@/domain/timeRange';
@@ -75,10 +76,23 @@ function restartInput(repositories: Repositories, compulsion: UserCompulsion): R
   return { startedAt: compulsion.startedAt, breaks };
 }
 
-/** Compulsões ativas e as regras de uso delas: base da configuração e do que faz falta. */
-export function buildUsageRules(repositories: Repositories, now: Date) {
+/**
+ * Compulsões ativas e as regras de uso delas: base da configuração e do que faz
+ * falta. `premium`: o último estado conhecido do Premium (spec 05, 4.2). No
+ * gratuito não há monitoramento (5.1): nenhuma regra de uso, e o serviço fica
+ * desligado.
+ */
+export function buildUsageRules(repositories: Repositories, now: Date, premium: boolean) {
   // Compulsão pausada não tem regras nem notificações.
   const active = repositories.compulsions.list().filter((item) => item.status === 'active');
+  const state = getPlanState({
+    trial: repositories.settings.getTrial(),
+    premiumActive: premium,
+    now,
+  });
+  if (!getPlanAccess(state).monitoring) {
+    return { compulsions: active, moderationRules: [], riskAppRules: [] };
+  }
 
   const moderationRules: ModerationRuleConfig[] = [];
   const riskAppRules: RiskAppRuleConfig[] = [];
@@ -124,8 +138,13 @@ export function buildMonitoringConfig(
   texts: MonitoringTexts,
   now: Date,
   links: MonitoringConfig['links'],
+  premium: boolean,
 ): MonitoringConfig {
-  const { compulsions: active, moderationRules, riskAppRules } = buildUsageRules(repositories, now);
+  const {
+    compulsions: active,
+    moderationRules,
+    riskAppRules,
+  } = buildUsageRules(repositories, now, premium);
 
   const triggers = repositories.triggers.list();
   const ranges = triggers
@@ -170,6 +189,12 @@ export function buildMonitoringConfig(
     },
     motivation: repositories.motivation.get()?.text ?? null,
     texts,
+    // O nativo aplica o plano sozinho, com o app fechado (spec 05, 4.3).
+    plan: {
+      premium,
+      trialEndsAt: repositories.settings.getTrial()?.endsAt.getTime() ?? null,
+      freeMilestoneMaxDay: FREE_MILESTONE_MAX_DAY,
+    },
   };
 }
 

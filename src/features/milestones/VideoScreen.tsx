@@ -9,7 +9,10 @@ import { variant } from '@/config/variant';
 import { getRepositories } from '@/data/bootstrap';
 import { getVideoUrl } from '@/domain/catalog';
 import type { CompulsionType } from '@/domain/compulsion';
+import { isMilestoneLocked } from '@/domain/plan';
 import { getAppCatalogService } from '@/features/content/useCatalog';
+import { PremiumLock } from '@/features/plan/PremiumLock';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { Button, EmptyState, Screen, Text, useTheme } from '@/ui';
 
 import { loadMilestoneDetail } from './milestoneData';
@@ -42,7 +45,7 @@ function loadVideo(type: CompulsionType | null, day: number | null) {
  * automático), controles do sistema e tela cheia opcional, selo "Conteúdo
  * gerado com IA", indicador ao carregar e mensagem neutra com "Tentar de novo"
  * em erro ou sem internet. Para ao sair da tela e quando o app vai para o
- * segundo plano.
+ * segundo plano. No gratuito, acima de 7 dias, o cadeado (spec 05, 5.1).
  */
 export function VideoScreen({ type, day }: { type: CompulsionType | null; day: number | null }) {
   const { t } = useTranslation(['progress', 'common']);
@@ -54,6 +57,7 @@ export function VideoScreen({ type, day }: { type: CompulsionType | null; day: n
   });
   const [started, setStarted] = useState(false);
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  const { access } = usePlanAccess();
 
   const start = useCallback(async () => {
     if (video === null) return;
@@ -78,6 +82,16 @@ export function VideoScreen({ type, day }: { type: CompulsionType | null; day: n
   const back = (
     <Button label={t('common:actions.back')} variant="text" onPress={() => router.back()} />
   );
+
+  // Gratuito, acima de 7 dias (spec 05, 5.1): o cadeado, sem tocar nada.
+  if (day !== null && isMilestoneLocked(day, access)) {
+    return (
+      <Screen testID="video-locked">
+        <PremiumLock title={video?.title} testID="video-premium-lock" />
+        {back}
+      </Screen>
+    );
+  }
 
   if (video === null) {
     return (

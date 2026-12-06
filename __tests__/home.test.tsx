@@ -69,6 +69,8 @@ function addVideos(startedDaysAgo = 0) {
 
 beforeEach(async () => {
   mockRepositories = createRepositories((await createTestDatabase()).db);
+  // Quem concluiu o onboarding está no teste de 7 dias (spec 05, 4.2).
+  mockRepositories.settings.startTrial(new Date());
   mockMonitoring = new FakeMonitoringModule();
   onboardingStatus.setCompleted(true);
   // O mock do React Native não define o estado; o serviço só liga com o app na tela.

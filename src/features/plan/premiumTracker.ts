@@ -19,6 +19,7 @@ export class PremiumTracker {
   private snapshot: PremiumSnapshot = { premium: null, stale: false };
   private readonly listeners = new Set<Listener>();
   private refreshing: Promise<PremiumSnapshot> | null = null;
+  private firstRefresh: Promise<PremiumSnapshot> | null = null;
 
   constructor(private readonly service: SubscriptionService) {
     service.onPremiumChange((premium) => this.update({ premium, stale: false }));
@@ -31,6 +32,20 @@ export class PremiumTracker {
   /** Premium ativo pelo último estado conhecido (o que as regras do plano usam). */
   isPremiumActive(): boolean {
     return this.snapshot.premium?.active ?? false;
+  }
+
+  /**
+   * Premium ativo pelo último estado conhecido, esperando a primeira consulta
+   * do processo quando o serviço ainda não respondeu. Sem resposta (ex.: sem
+   * internet e nada guardado), vale o que se sabe: não Premium. Só espera uma
+   * vez: depois, quem consulta de novo é a volta ao app.
+   */
+  async knownPremiumActive(): Promise<boolean> {
+    if (this.snapshot.premium === null) {
+      this.firstRefresh ??= this.refresh();
+      await this.firstRefresh;
+    }
+    return this.isPremiumActive();
   }
 
   /** Consulta o serviço; com erro, mantém o último estado e marca como desatualizado. */

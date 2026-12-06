@@ -64,6 +64,24 @@ class ConfigValidationTest {
   }
 
   @Test
+  fun planIsOptionalButCompleteWhenPresent() {
+    // Sem o plano: configuração anterior à Fase 6, aceita.
+    assertNotNull(ConfigValidation.parse(valid))
+    fun withPlan(plan: Any): String = JSONObject(valid).put("plan", plan).toString()
+    fun plan() = JSONObject().put("premium", false).put("trialEndsAt", 1_797_100_362_000L).put("freeMilestoneMaxDay", 7)
+    assertNotNull(ConfigValidation.parse(withPlan(plan())))
+    assertNotNull(ConfigValidation.parse(withPlan(plan().put("trialEndsAt", JSONObject.NULL))))
+    // Malformado: não pode valer como "tudo liberado" (spec 05, 4.3).
+    assertNull(ConfigValidation.parse(withPlan("gratuito")))
+    assertNull(ConfigValidation.parse(withPlan(plan().put("premium", "nao"))))
+    assertNull(ConfigValidation.parse(withPlan(plan().apply { remove("premium") })))
+    assertNull(ConfigValidation.parse(withPlan(plan().apply { remove("trialEndsAt") })))
+    assertNull(ConfigValidation.parse(withPlan(plan().put("trialEndsAt", "amanhã"))))
+    assertNull(ConfigValidation.parse(withPlan(plan().put("freeMilestoneMaxDay", -1))))
+    assertNull(ConfigValidation.parse(withPlan(plan().apply { remove("freeMilestoneMaxDay") })))
+  }
+
+  @Test
   fun refusesAnotherVersion() {
     assertNull(ConfigValidation.parse(JSONObject(valid).put("version", 2).toString()))
     assertNull(ConfigValidation.parse(without(listOf("version"))))

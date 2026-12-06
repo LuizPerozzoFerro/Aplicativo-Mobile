@@ -6,7 +6,9 @@ import { View } from 'react-native';
 import { getRepositories } from '@/data/bootstrap';
 import { isCompulsionType, type CompulsionType } from '@/domain/compulsion';
 import type { TimelineItem } from '@/domain/milestones';
+import { isMilestoneLocked } from '@/domain/plan';
 import { getAppCatalogService } from '@/features/content/useCatalog';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { Card, ChipGroup, EmptyState, ListItem, Screen, Text, useTheme } from '@/ui';
 
 import { loadProgress, type CompulsionProgress } from './milestoneData';
@@ -107,6 +109,7 @@ function ProgressHeader({ progress, name }: { progress: CompulsionProgress; name
 function Timeline({ progress }: { progress: CompulsionProgress }) {
   const { t } = useTranslation('progress');
   const theme = useTheme();
+  const { access } = usePlanAccess();
 
   const statusText = (item: TimelineItem) => {
     if (item.status === 'reached') return t('status.reached');
@@ -124,7 +127,10 @@ function Timeline({ progress }: { progress: CompulsionProgress }) {
       <View style={{ gap: theme.spacing.xs, borderRadius: theme.radii.md, overflow: 'hidden' }}>
         {progress.timeline.map((item) => {
           const days = t('days', { count: item.day });
-          const status = statusText(item);
+          // No gratuito, acima de 7 dias: o cadeado, mesmo alcançado (spec 05, 5.1).
+          const status = isMilestoneLocked(item.day, access)
+            ? t('lockedStatus', { status: statusText(item) })
+            : statusText(item);
           const milestone = item.milestone;
           return (
             <ListItem

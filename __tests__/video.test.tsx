@@ -86,6 +86,8 @@ const setAppState = (state: AppStateStatus) => {
 
 beforeEach(async () => {
   mockRepositories = createRepositories((await createTestDatabase()).db);
+  // Quem concluiu o onboarding está no teste de 7 dias (spec 05, 4.2).
+  mockRepositories.settings.startTrial(new Date());
   mockMonitoring = new FakeMonitoringModule();
   mockPlayer = new MockPlayer();
   onboardingStatus.setCompleted(true);
@@ -194,5 +196,29 @@ describe('vídeo do marco', () => {
     addCompulsion('pornography', 70);
     await renderRouter(APP_DIR, { initialUrl: '/video?compulsion=pornography&day=60' });
     expect(await screen.findByTestId('video-unavailable')).toBeOnTheScreen();
+  });
+
+  describe('no gratuito (spec 05, 5.1)', () => {
+    beforeEach(async () => {
+      // Sem o teste do beforeEach geral: o de 7 dias terminou há 3 dias.
+      mockRepositories = createRepositories((await createTestDatabase()).db);
+      mockRepositories.settings.startTrial(addCalendarDays(new Date(), -10));
+    });
+
+    it('acima de 7 dias, mesmo alcançado: o cadeado, sem tocar nada', async () => {
+      addCompulsion('pornography', 20);
+      await renderRouter(APP_DIR, { initialUrl: '/video?compulsion=pornography&day=14' });
+      const lock = within(await screen.findByTestId('video-premium-lock'));
+      expect(lock.getByText('Disponível no Premium')).toBeOnTheScreen();
+      expect(screen.queryByTestId('video-play')).toBeNull();
+      expect(mockPlayer.calls).toEqual([]);
+    });
+
+    it('até 7 dias, toca', async () => {
+      addCompulsion('pornography', 20);
+      await renderRouter(APP_DIR, { initialUrl: '/video?compulsion=pornography&day=7' });
+      expect(await screen.findByTestId('video-play')).toBeOnTheScreen();
+      expect(screen.queryByTestId('video-premium-lock')).toBeNull();
+    });
   });
 });

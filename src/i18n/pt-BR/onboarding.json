@@ -146,7 +146,13 @@
     "days": "Dias: {{days}}",
     "emotions": "Sentimentos: {{emotions}}",
     "noTriggers": "Nenhum gatilho marcado",
-    "motivation": "Sua motivação"
+    "motivation": "Sua motivação",
+    "trial": {
+      "title": "Você tem 7 dias de Premium",
+      "body": "A partir de agora, tudo do Quedo fica liberado por 7 dias.",
+      "after": "Depois, o Quedo continua no plano gratuito, com check-in, botão de emergência e marcos até 7 dias. Os avisos nos momentos de risco, os lembretes nos seus horários difíceis, o limite para vídeos curtos e as estatísticas de todo o histórico ficam no Premium.",
+      "free": "Nada é cobrado e não há nada a cancelar."
+    }
   },
   "exit": {
     "title": "Sair do app?",

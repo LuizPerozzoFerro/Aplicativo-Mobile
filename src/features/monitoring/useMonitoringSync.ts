@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { getRepositories } from '@/data/bootstrap';
 import { dataChanges } from '@/data/changes';
 import { getAppCatalogService } from '@/features/content/useCatalog';
+import { getAppPremiumTracker } from '@/features/plan/usePremium';
 import { getMonitoring, type MonitoringTexts } from '@/monitoring';
 
 import { createMonitoringSync, type MonitoringSync } from './monitoringSync';
@@ -30,6 +31,7 @@ export function getAppMonitoringSync(): MonitoringSync {
       return currentTexts;
     },
     isForeground: () => AppState.currentState === 'active',
+    premium: () => getAppPremiumTracker().knownPremiumActive(),
     links: () => ({
       permissions: Linking.createURL('/permission-status'),
       emergencyFromNotification: Linking.createURL('/emergency', {
@@ -45,8 +47,9 @@ export function getAppMonitoringSync(): MonitoringSync {
 
 /**
  * Mantém o nativo em dia (spec 03, 4.2 e 4.3): sincroniza ao abrir o app, ao
- * voltar do segundo plano e depois de cada gravação no banco. Montar uma vez,
- * no layout raiz, depois de o banco estar pronto.
+ * voltar do segundo plano, depois de cada gravação no banco e quando o Premium
+ * muda (compra, restauração, fim: spec 05, 5.4). Montar uma vez, no layout
+ * raiz, depois de o banco estar pronto.
  */
 export function useMonitoringSync(): void {
   const { t } = useTranslation('monitoring');
@@ -125,9 +128,17 @@ export function useMonitoringSync(): void {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void sync.sync(), CHANGE_DEBOUNCE_MS);
     });
+    const premium = getAppPremiumTracker();
+    let wasPremium = premium.isPremiumActive();
+    const unsubscribePremium = premium.subscribe(() => {
+      if (premium.isPremiumActive() === wasPremium) return;
+      wasPremium = premium.isPremiumActive();
+      void sync.sync();
+    });
     return () => {
       app.remove();
       unsubscribe();
+      unsubscribePremium();
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);

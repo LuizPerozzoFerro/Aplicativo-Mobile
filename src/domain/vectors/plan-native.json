@@ -1,0 +1,282 @@
+{
+  "description": "Plano no nativo (spec 05, 4.3): o que o nativo aplica num instante, com o app fechado. Lidos pelo Jest (src/domain/vectors.test.ts, contra getNativePlanAccess em src/domain/plan.ts) e pelo JUnit (VectorsTest, contra PlanRules.kt). plan: o que vai na configuração (null = configuração gravada antes da Fase 6); trialEndsAt e now com o fuso. expect: serviço de monitoramento, preventivas permitidas no dia e corte dos marcos (null = todos).",
+  "zone": "America/Sao_Paulo",
+  "cases": [
+    {
+      "name": "configuração antes da Fase 6: tudo como antes",
+      "plan": null,
+      "now": "2026-12-20T10:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "teste no meio: tudo, 4 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-08T10:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "dia do onboarding: tudo, 4 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-05T18:33:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "véspera do fim: 3 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-11T09:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 3,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "véspera do fim, logo depois da meia-noite: 3 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-11T00:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 3,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "dois dias antes do fim, perto da meia-noite: 4 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-10T23:59:59.999-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "dia do fim, um instante antes: ainda teste, 3 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-12T18:32:41.999-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 3,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "no instante do fim, sem Premium: gratuito",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-12T18:32:42.000-03:00",
+      "expect": {
+        "monitoring": false,
+        "maxPreventivePerDay": 0,
+        "milestoneMaxDay": 7
+      }
+    },
+    {
+      "name": "dia do fim, depois do instante: gratuito",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-12T23:59:00.000-03:00",
+      "expect": {
+        "monitoring": false,
+        "maxPreventivePerDay": 0,
+        "milestoneMaxDay": 7
+      }
+    },
+    {
+      "name": "dias depois do fim: gratuito",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-20T10:00:00.000-03:00",
+      "expect": {
+        "monitoring": false,
+        "maxPreventivePerDay": 0,
+        "milestoneMaxDay": 7
+      }
+    },
+    {
+      "name": "depois de religar, semanas depois: continua gratuito",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2027-01-15T08:00:00.000-03:00",
+      "expect": {
+        "monitoring": false,
+        "maxPreventivePerDay": 0,
+        "milestoneMaxDay": 7
+      }
+    },
+    {
+      "name": "Premium durante o teste: sem os avisos do teste, 4 preventivas na véspera",
+      "plan": {
+        "premium": true,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-11T09:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "Premium no instante do fim do teste: continua",
+      "plan": {
+        "premium": true,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-12T18:32:42.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "assinatura paga muito depois (renovação sem abrir o app): o nativo nunca desliga",
+      "plan": {
+        "premium": true,
+        "trialEndsAt": "2026-12-12T18:32:42.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2027-06-01T10:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "Premium sem teste guardado: tudo",
+      "plan": {
+        "premium": true,
+        "trialEndsAt": null,
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-20T10:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "sem teste e sem Premium: gratuito",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": null,
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-20T10:00:00.000-03:00",
+      "expect": {
+        "monitoring": false,
+        "maxPreventivePerDay": 0,
+        "milestoneMaxDay": 7
+      }
+    },
+    {
+      "name": "fim logo depois da meia-noite: a véspera é o dia anterior",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T00:10:00.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-11T23:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 3,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "fim logo depois da meia-noite: dia do fim, antes do instante",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T00:10:00.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-12T00:05:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 3,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "fim logo depois da meia-noite: dois dias antes, 4 preventivas",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2026-12-12T00:10:00.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-10T23:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 4,
+        "milestoneMaxDay": null
+      }
+    },
+    {
+      "name": "fim na virada do ano: véspera em 31/12",
+      "plan": {
+        "premium": false,
+        "trialEndsAt": "2027-01-01T09:00:00.000-03:00",
+        "freeMilestoneMaxDay": 7
+      },
+      "now": "2026-12-31T21:00:00.000-03:00",
+      "expect": {
+        "monitoring": true,
+        "maxPreventivePerDay": 3,
+        "milestoneMaxDay": null
+      }
+    }
+  ]
+}
