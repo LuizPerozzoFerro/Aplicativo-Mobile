@@ -4,6 +4,7 @@ import '@/i18n';
 import DevMonitoringScreen from '../app/dev-monitoring';
 import type { Environment } from '@/config/variant';
 import { toDayKey } from '@/domain/day';
+import { createTrial, type Trial } from '@/domain/plan';
 import type {
   NativeMomentStatus,
   NativeNotificationStatus,
@@ -18,6 +19,7 @@ jest.mock('@/config/variant', () => ({
       environment: mockVariant.environment,
       features: { domainMonitoring: false },
       contentBaseUrl: null,
+      revenueCatApiKey: null,
     };
   },
 }));
@@ -116,6 +118,7 @@ const notifications: NativeNotificationStatus = {
   state: { proactiveSent: 2, checkInSent: false, restartSent: false, restartWaiting: true },
 };
 
+const mockTrial: { current: Trial | null } = { current: null };
 const mockClearDay = jest.fn((_dayKey: string) => undefined);
 jest.mock('@/data/bootstrap', () => ({
   getRepositories: () => ({
@@ -123,7 +126,7 @@ jest.mock('@/data/bootstrap', () => ({
     contentCatalog: { get: () => null },
     usageHistory: { listCoveredDayKeys: () => [], listByCompulsion: () => [] },
     compulsions: { list: () => [] },
-    settings: { get: () => ({ usageHistorySince: null }) },
+    settings: { get: () => ({ usageHistorySince: null }), getTrial: () => mockTrial.current },
   }),
 }));
 
@@ -385,5 +388,45 @@ describe('ferramenta do catálogo (spec 04, 5.12)', () => {
 
     await press('Atualizar o catálogo agora');
     expect(await screen.findByText('Sem endereço do conteúdo nesta variante.')).toBeOnTheScreen();
+  });
+});
+
+describe('ferramenta da assinatura (spec 05, 5.12; passo 2)', () => {
+  const press = (name: string) =>
+    act(async () => fireEvent.press(screen.getByRole('button', { name })));
+
+  afterEach(() => {
+    mockTrial.current = null;
+  });
+
+  it('sem chave: o serviço falso; assinar liga o Premium e restaurar acha a compra', async () => {
+    mockTrial.current = createTrial(new Date());
+    await renderScreen();
+    expect(await screen.findByText('Serviço em uso: serviço falso')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Chave do Test Store: não configurada (só o serviço falso)'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Plano agora: teste de 7 dias')).toBeOnTheScreen();
+    // Sem chave, não há como trocar para o Test Store.
+    expect(screen.queryByRole('button', { name: /Usar o Test Store/ })).toBeNull();
+
+    await press('Ver os planos e os preços');
+    expect(screen.getByText('Mensal: R$ 19,90')).toBeOnTheScreen();
+    expect(screen.getByText('Anual: R$ 129,90')).toBeOnTheScreen();
+
+    await press('Assinar o mensal');
+    expect(await screen.findByText('Compra concluída: Premium ativo.')).toBeOnTheScreen();
+    expect(screen.getByText('Plano agora: Premium')).toBeOnTheScreen();
+    expect(screen.getByText(/^Premium: ativo até .*, renova sozinho$/)).toBeOnTheScreen();
+
+    await press('Falso: tirar o Premium do aparelho (como reinstalar)');
+    expect(await screen.findByText('Premium: inativo')).toBeOnTheScreen();
+    await press('Restaurar compras');
+    expect(await screen.findByText('Compras restauradas: Premium ativo.')).toBeOnTheScreen();
+
+    await press('Falso: apagar a compra (como deixar expirar)');
+    await press('Restaurar compras');
+    expect(await screen.findByText('Nada a restaurar nesta conta.')).toBeOnTheScreen();
+    expect(screen.getByText('Plano agora: teste de 7 dias')).toBeOnTheScreen();
   });
 });

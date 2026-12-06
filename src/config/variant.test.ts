@@ -2,6 +2,7 @@ import {
   ENVIRONMENTS,
   isEnvironment,
   resolveContentBaseUrl,
+  resolveRevenueCatApiKey,
   resolveVariant,
   variant,
 } from './variant';
@@ -41,6 +42,7 @@ describe('variant', () => {
       environment: 'development',
       features: { domainMonitoring: false },
       contentBaseUrl: null,
+      revenueCatApiKey: null,
     });
   });
 });
@@ -103,5 +105,51 @@ describe('resolveContentBaseUrl', () => {
       resolveVariant({ environment: 'preview', contentBaseUrl: 'https://conteudo.example.com' })
         .contentBaseUrl,
     ).toBe('https://conteudo.example.com');
+  });
+});
+
+describe('resolveRevenueCatApiKey (spec 05, 5.12)', () => {
+  // Chaves inventadas, só com o formato.
+  const TEST_STORE = 'test_AbC123';
+  const GOOGLE = 'goog_AbC123';
+
+  it('sem chave: nula em qualquer ambiente', () => {
+    for (const environment of ENVIRONMENTS) {
+      for (const value of [undefined, null, '']) {
+        expect(resolveRevenueCatApiKey(value, environment)).toBeNull();
+      }
+    }
+  });
+
+  it('no development, aceita a do Test Store', () => {
+    expect(resolveRevenueCatApiKey(TEST_STORE, 'development')).toBe(TEST_STORE);
+  });
+
+  it('na produção, só a do Google Play', () => {
+    expect(resolveRevenueCatApiKey(GOOGLE, 'production')).toBe(GOOGLE);
+    expect(() => resolveRevenueCatApiKey(TEST_STORE, 'production')).toThrow(
+      'A produção só aceita a chave do RevenueCat para o Google Play',
+    );
+  });
+
+  it('a prévia não aceita chave nenhuma: usa o serviço falso', () => {
+    for (const value of [TEST_STORE, GOOGLE]) {
+      expect(() => resolveRevenueCatApiKey(value, 'preview')).toThrow('A prévia não usa chave');
+    }
+  });
+
+  it('recusa valor que não é texto ou tem espaço', () => {
+    for (const value of [1, {}, 'goog_ abc', 'goog_abc\n', 'goog_\tabc']) {
+      expect(() => resolveRevenueCatApiKey(value, 'production')).toThrow(
+        'Chave do RevenueCat inválida',
+      );
+    }
+  });
+
+  it('resolveVariant lê a chave do extra', () => {
+    expect(
+      resolveVariant({ environment: 'development', revenueCatApiKey: TEST_STORE }).revenueCatApiKey,
+    ).toBe(TEST_STORE);
+    expect(resolveVariant({ environment: 'preview' }).revenueCatApiKey).toBeNull();
   });
 });
