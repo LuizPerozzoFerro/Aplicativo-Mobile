@@ -1,0 +1,107 @@
+{
+  "plans": {
+    "title": "Quedo Premium",
+    "intro": "Mais apoio para você seguir firme, no seu ritmo.",
+    "benefits": {
+      "title": "O que o Premium inclui",
+      "alerts": "Avisos nos momentos de risco, de acordo com o seu uso dos apps",
+      "reminders": "Lembretes nos dias e horários que você marcou como mais difíceis",
+      "shortVideos": "Limite diário para vídeos curtos e redes sociais",
+      "milestones": "Todos os marcos e vídeos da sua jornada",
+      "stats": "Estatísticas de todo o seu histórico"
+    },
+    "choose": "Escolha o seu plano",
+    "annual": {
+      "name": "Anual",
+      "price": "{{price}} por ano",
+      "perMonth": "Equivale a {{price}} por mês",
+      "savings": "Economia de {{percent}}% sobre 12 meses do mensal",
+      "savingsWithAmount": "Economia de {{percent}}% sobre 12 meses do mensal ({{amount}})"
+    },
+    "monthly": {
+      "name": "Mensal",
+      "price": "{{price}} por mês"
+    },
+    "subscribeAnnual": "Assinar o plano anual",
+    "subscribeMonthly": "Assinar o plano mensal",
+    "opening": "Abrindo o Google Play…",
+    "terms": {
+      "annual": "O plano anual custa {{price}} por ano e renova automaticamente a cada 12 meses, até você cancelar.",
+      "monthly": "O plano mensal custa {{price}} por mês e renova automaticamente todo mês, até você cancelar.",
+      "billing": "A cobrança é feita na sua conta do Google Play ao confirmar a assinatura e a cada renovação.",
+      "cancel": "Você pode cancelar quando quiser no Google Play, em Pagamentos e assinaturas → Assinaturas, ou aqui no Quedo, em Perfil → Assinatura → Gerenciar assinatura. Ao cancelar, a assinatura não renova, e o Premium continua até o fim do período já pago."
+    },
+    "free": "Sem assinar, o Quedo continua disponível no plano gratuito, com check-in, botão de emergência e marcos até 7 dias.",
+    "restore": "Restaurar compras",
+    "restoring": "Procurando suas compras…",
+    "notNow": "Agora não",
+    "legal": {
+      "terms": "Termos de uso",
+      "privacy": "Política de privacidade",
+      "pending": "{{label}}: em preparação"
+    },
+    "loading": "Carregando os planos…",
+    "retry": "Tentar de novo",
+    "errors": {
+      "offline": {
+        "title": "Sem conexão",
+        "description": "Para ver os planos, confira a sua internet e tente de novo."
+      },
+      "store": {
+        "title": "Não foi possível carregar os planos",
+        "description": "O Google Play não respondeu agora. Tente de novo em alguns instantes."
+      },
+      "unavailable": {
+        "title": "Planos indisponíveis",
+        "description": "A assinatura não está disponível neste aparelho no momento."
+      }
+    },
+    "success": {
+      "title": "Pronto, o Premium está ativo",
+      "description": "Tudo o que o Premium inclui já está liberado.",
+      "action": "Continuar"
+    },
+    "active": {
+      "title": "Você já tem o Premium",
+      "description": "Para trocar de plano ou cancelar, use \"Gerenciar assinatura\"."
+    }
+  },
+  "results": {
+    "restored": "Encontramos a sua assinatura: o Premium está ativo.",
+    "nothingToRestore": "Não encontramos uma assinatura nesta conta do Google Play.",
+    "pending": "Pagamento pendente. O Premium é liberado assim que o Google Play confirmar.",
+    "failed": {
+      "network": "Sem conexão. Confira a sua internet e tente de novo.",
+      "not_allowed": "As compras estão bloqueadas neste aparelho ou nesta conta do Google Play.",
+      "unavailable": "A assinatura não está disponível agora. Tente de novo mais tarde.",
+      "already_owned": "Esta conta do Google Play já tem uma assinatura. Toque em \"Restaurar compras\".",
+      "store": "O Google Play não conseguiu concluir. Tente de novo.",
+      "unknown": "Algo deu errado. Tente de novo."
+    }
+  },
+  "status": {
+    "title": "Assinatura",
+    "current": "Plano atual",
+    "trial": {
+      "name": "Teste do Premium",
+      "daysLeft_zero": "Termina hoje",
+      "daysLeft_one": "Termina amanhã",
+      "daysLeft_other": "Termina em {{count}} dias, em {{date}}",
+      "note": "Depois do teste, o Quedo continua no plano gratuito. Nada é cobrado."
+    },
+    "premium": {
+      "name": "Premium",
+      "renews": "Renova em {{date}}",
+      "ends": "Termina em {{date}}, sem renovação",
+      "active": "Ativo"
+    },
+    "free": {
+      "name": "Gratuito",
+      "note": "Check-in, botão de emergência e marcos até 7 dias."
+    },
+    "stale": "Sem conexão agora: mostrando o último estado conhecido.",
+    "seePlans": "Ver os planos",
+    "manage": "Gerenciar assinatura",
+    "manageError": "Não foi possível abrir o Google Play."
+  }
+}

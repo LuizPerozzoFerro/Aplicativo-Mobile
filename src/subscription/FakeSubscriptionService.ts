@@ -21,8 +21,22 @@ import {
 
 /** Preços de lançamento (spec 05, 5.7), formatados como a loja formataria. */
 export const FAKE_PLANS: readonly SubscriptionPlan[] = [
-  { period: 'monthly', priceLabel: 'R$ 19,90', price: 19.9, currencyCode: 'BRL' },
-  { period: 'annual', priceLabel: 'R$ 129,90', price: 129.9, currencyCode: 'BRL' },
+  {
+    period: 'monthly',
+    priceLabel: 'R$ 19,90',
+    pricePerMonthLabel: 'R$ 19,90',
+    pricePerYearLabel: 'R$ 238,80',
+    price: 19.9,
+    currencyCode: 'BRL',
+  },
+  {
+    period: 'annual',
+    priceLabel: 'R$ 129,90',
+    pricePerMonthLabel: 'R$ 10,82',
+    pricePerYearLabel: 'R$ 129,90',
+    price: 129.9,
+    currencyCode: 'BRL',
+  },
 ];
 
 /** O que o serviço falso guarda entre aberturas do app. */

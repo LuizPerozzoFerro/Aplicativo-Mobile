@@ -17,8 +17,13 @@ const PREMIUM_INFO = customerInfo({
   premium: { isActive: true, willRenew: true, expirationDateMillis: EXPIRES },
 });
 
-function pkg(packageType: string, priceString: string, price: number) {
-  return { packageType, product: { priceString, price, currencyCode: 'USD' } };
+function pkg(
+  packageType: string,
+  priceString: string,
+  price: number,
+  perPeriod: { pricePerMonthString?: string | null; pricePerYearString?: string | null } = {},
+) {
+  return { packageType, product: { priceString, price, currencyCode: 'USD', ...perPeriod } };
 }
 
 function offerings(current: { availablePackages: object[] } | null): PurchasesOfferings {
@@ -27,9 +32,15 @@ function offerings(current: { availablePackages: object[] } | null): PurchasesOf
 
 const STANDARD = offerings({
   availablePackages: [
-    pkg('ANNUAL', 'US$ 129,90', 129.9),
+    pkg('ANNUAL', 'US$ 129,90', 129.9, {
+      pricePerMonthString: 'US$ 10,83',
+      pricePerYearString: 'US$ 129,90',
+    }),
     pkg('WEEKLY', 'US$ 1,00', 1),
-    pkg('MONTHLY', 'US$ 19,90', 19.9),
+    pkg('MONTHLY', 'US$ 19,90', 19.9, {
+      pricePerMonthString: 'US$ 19,90',
+      pricePerYearString: 'US$ 238,80',
+    }),
   ],
 });
 
@@ -105,8 +116,38 @@ describe('configuração do SDK (privacidade, spec 05, 4.4)', () => {
 describe('planos', () => {
   it('mensal e anual da oferta padrão, nessa ordem, com o preço da loja', async () => {
     expect(await service().getPlans()).toEqual([
-      { period: 'monthly', priceLabel: 'US$ 19,90', price: 19.9, currencyCode: 'USD' },
-      { period: 'annual', priceLabel: 'US$ 129,90', price: 129.9, currencyCode: 'USD' },
+      {
+        period: 'monthly',
+        priceLabel: 'US$ 19,90',
+        pricePerMonthLabel: 'US$ 19,90',
+        pricePerYearLabel: 'US$ 238,80',
+        price: 19.9,
+        currencyCode: 'USD',
+      },
+      {
+        period: 'annual',
+        priceLabel: 'US$ 129,90',
+        pricePerMonthLabel: 'US$ 10,83',
+        pricePerYearLabel: 'US$ 129,90',
+        price: 129.9,
+        currencyCode: 'USD',
+      },
+    ]);
+  });
+
+  it('sem o preço por mês ou por ano da loja: null (a tela não mostra)', async () => {
+    sdk.getOfferings.mockResolvedValueOnce(
+      offerings({
+        availablePackages: [
+          pkg('MONTHLY', 'US$ 19,90', 19.9, { pricePerMonthString: null }),
+          pkg('ANNUAL', 'US$ 129,90', 129.9),
+        ],
+      }),
+    );
+    const plans = await service().getPlans();
+    expect(plans.map((plan) => [plan.pricePerMonthLabel, plan.pricePerYearLabel])).toEqual([
+      [null, null],
+      [null, null],
     ]);
   });
 

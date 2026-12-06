@@ -20,6 +20,8 @@ jest.mock('@/config/variant', () => ({
       features: { domainMonitoring: false },
       contentBaseUrl: null,
       revenueCatApiKey: null,
+      termsUrl: null,
+      privacyPolicyUrl: null,
     };
   },
 }));

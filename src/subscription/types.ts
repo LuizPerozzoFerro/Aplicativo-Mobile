@@ -14,6 +14,13 @@ export type SubscriptionPlan = {
   readonly period: SubscriptionPeriod;
   /** Preço formatado pela loja, na moeda do usuário (ex.: "R$ 19,90"). */
   readonly priceLabel: string;
+  /**
+   * Preço equivalente por mês, formatado pela loja (no anual, o total dividido
+   * por 12, aproximado). Null quando a loja não informa: a tela não mostra.
+   */
+  readonly pricePerMonthLabel: string | null;
+  /** Preço equivalente por ano, formatado pela loja (no mensal, 12 meses). */
+  readonly pricePerYearLabel: string | null;
   readonly price: number;
   readonly currencyCode: string;
 };

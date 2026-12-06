@@ -8,6 +8,7 @@ import onboarding from './pt-BR/onboarding.json';
 import profile from './pt-BR/profile.json';
 import progress from './pt-BR/progress.json';
 import stats from './pt-BR/stats.json';
+import subscription from './pt-BR/subscription.json';
 import tabs from './pt-BR/tabs.json';
 
 // Textos do app, por idioma e namespace (spec 01, seção 4.5). Um idioma novo
@@ -27,6 +28,7 @@ export const resources = {
     profile,
     progress,
     stats,
+    subscription,
     tabs,
   },
 } as const;
