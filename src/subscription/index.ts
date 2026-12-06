@@ -22,6 +22,7 @@ export {
   type DevSubscriptionChoice,
 } from './selection';
 export { devSubscriptionChoice } from './testStore';
+export { MANAGE_SUBSCRIPTIONS_URL } from './manage';
 
 let current: SubscriptionService | null = null;
 

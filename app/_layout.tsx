@@ -67,6 +67,9 @@ function AppNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="about" />
         <Stack.Screen name="permission-status" />
+        {/* Assinatura (spec 05, 5.5 e 5.6). Uma só tela de planos por vez. */}
+        <Stack.Screen name="plans" dangerouslySingular={() => 'plans'} />
+        <Stack.Screen name="subscription" />
         {/* Uma só: pedir a emergência com ela já aberta volta para o fluxo em curso. */}
         <Stack.Screen name="emergency" dangerouslySingular={() => 'emergency'} />
         <Stack.Screen name="edit" />

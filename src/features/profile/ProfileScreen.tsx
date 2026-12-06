@@ -8,6 +8,7 @@ import { getRepositories } from '@/data/bootstrap';
 import type { CompulsionType } from '@/domain/compulsion';
 import { onboardingProgress } from '@/features/onboarding/onboardingProgress';
 import { onboardingStatus } from '@/features/onboarding/onboardingStatus';
+import { usePlanName } from '@/features/plan/SubscriptionStatusScreen';
 import { useTriggerLabels } from '@/features/onboarding/useTriggerLabels';
 import { getMonitoring } from '@/monitoring';
 import { confirmDialog, ListItem, Screen, Text, useTheme } from '@/ui';
@@ -41,6 +42,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function ProfileScreen() {
   const { t } = useTranslation(['profile', 'tabs', 'common']);
   const labels = useTriggerLabels();
+  const planName = usePlanName();
   const [data, setData] = useState(load);
   useFocusEffect(useCallback(() => setData(load()), []));
 
@@ -127,6 +129,12 @@ export function ProfileScreen() {
       </Section>
 
       <Section title={t('sections.app')}>
+        <ListItem
+          title={t('items.subscription')}
+          subtitle={planName}
+          onPress={() => router.push('/subscription')}
+          testID="profile-subscription"
+        />
         <ListItem
           title={t('items.permissions')}
           subtitle={t('items.permissionsHint')}

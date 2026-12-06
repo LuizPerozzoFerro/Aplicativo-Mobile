@@ -2,6 +2,7 @@ import {
   ENVIRONMENTS,
   isEnvironment,
   resolveContentBaseUrl,
+  resolveLegalUrl,
   resolveRevenueCatApiKey,
   resolveVariant,
   variant,
@@ -43,6 +44,8 @@ describe('variant', () => {
       features: { domainMonitoring: false },
       contentBaseUrl: null,
       revenueCatApiKey: null,
+      termsUrl: null,
+      privacyPolicyUrl: null,
     });
   });
 });
@@ -151,5 +154,37 @@ describe('resolveRevenueCatApiKey (spec 05, 5.12)', () => {
       resolveVariant({ environment: 'development', revenueCatApiKey: TEST_STORE }).revenueCatApiKey,
     ).toBe(TEST_STORE);
     expect(resolveVariant({ environment: 'preview' }).revenueCatApiKey).toBeNull();
+  });
+});
+
+describe('resolveLegalUrl (spec 05, 5.5)', () => {
+  it('aceita https', () => {
+    expect(resolveLegalUrl('https://exemplo.com.br/termos', 'termsUrl')).toBe(
+      'https://exemplo.com.br/termos',
+    );
+  });
+
+  it('sem endereço: nulo (a tela mostra "em preparação")', () => {
+    expect(resolveLegalUrl(undefined, 'termsUrl')).toBeNull();
+    expect(resolveLegalUrl('', 'termsUrl')).toBeNull();
+    expect(resolveLegalUrl(null, 'termsUrl')).toBeNull();
+  });
+
+  it('recusa http, texto qualquer e outros tipos, citando o campo', () => {
+    expect(() => resolveLegalUrl('http://exemplo.com.br/termos', 'termsUrl')).toThrow(/termsUrl/);
+    expect(() => resolveLegalUrl('exemplo.com.br', 'privacyPolicyUrl')).toThrow(/privacyPolicyUrl/);
+    expect(() => resolveLegalUrl(42, 'termsUrl')).toThrow(/termsUrl/);
+  });
+
+  it('a variante leva os dois endereços', () => {
+    const resolved = resolveVariant({
+      environment: 'production',
+      termsUrl: 'https://exemplo.com.br/termos',
+      privacyPolicyUrl: 'https://exemplo.com.br/privacidade',
+    });
+    expect([resolved.termsUrl, resolved.privacyPolicyUrl]).toEqual([
+      'https://exemplo.com.br/termos',
+      'https://exemplo.com.br/privacidade',
+    ]);
   });
 });

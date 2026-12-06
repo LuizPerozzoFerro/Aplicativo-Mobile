@@ -1,15 +1,23 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { getSubscription } from '@/subscription';
+import { getSubscription, type SubscriptionService } from '@/subscription';
 
 import { PremiumTracker, type PremiumSnapshot } from './premiumTracker';
 
 let tracker: PremiumTracker | null = null;
+let trackedService: SubscriptionService | null = null;
 
-/** O último estado conhecido do Premium no app, o mesmo para quem chamar. */
+/**
+ * O último estado conhecido do Premium no app, o mesmo para quem chamar. No app,
+ * o serviço é sempre o mesmo; nos testes, um serviço novo ganha um estado novo.
+ */
 export function getAppPremiumTracker(): PremiumTracker {
-  tracker ??= new PremiumTracker(getSubscription());
+  const service = getSubscription();
+  if (tracker === null || trackedService !== service) {
+    tracker = new PremiumTracker(service);
+    trackedService = service;
+  }
   return tracker;
 }
 

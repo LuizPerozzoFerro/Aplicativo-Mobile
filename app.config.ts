@@ -97,6 +97,20 @@ export function resolveRevenueCatKey(
   return key;
 }
 
+// Termos de uso e política de privacidade (spec 05, 5.5): endereços definitivos na Fase 7;
+// até lá, configuráveis por TERMS_URL e PRIVACY_POLICY_URL (no .env.local ou no EAS). Sem
+// endereço, a chave fica de fora e a tela de assinatura mostra "em preparação". O formato
+// (https) é conferido no app, em src/config/variant.ts.
+export function resolveLegalUrls(env: Readonly<Record<string, string | undefined>> = process.env): {
+  termsUrl: string | undefined;
+  privacyPolicyUrl: string | undefined;
+} {
+  return {
+    termsUrl: env.TERMS_URL?.trim() || undefined,
+    privacyPolicyUrl: env.PRIVACY_POLICY_URL?.trim() || undefined,
+  };
+}
+
 function readEnvironment(): Environment {
   const value = process.env.APP_ENV || 'development';
   if (!(value in ENVIRONMENTS)) {
@@ -175,6 +189,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // Assinaturas (spec 05, 5.12): ver resolveRevenueCatKey acima. Sem chave, fica de fora,
       // pelo mesmo motivo do endereço do conteúdo.
       revenueCatApiKey: resolveRevenueCatKey(environment) ?? undefined,
+      ...resolveLegalUrls(),
       eas: { projectId: EAS_PROJECT_ID },
     },
   };

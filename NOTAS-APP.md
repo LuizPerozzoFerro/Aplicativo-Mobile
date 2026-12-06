@@ -5,15 +5,16 @@ do protótipo continua em `prototype/NOTAS.md`.
 
 ---
 
-## Onde paramos (05/12/2026)
+## Onde paramos (06/12/2026)
 
 - **Fase 5 concluída** (05/12/2026). Documentos do fechamento e spec 05 integrados (PR #54).
 - **Fase 6 (spec 05 v0.2):** leitura e decisões do responsável (05/12), na seção "Fase 6 ·
   Leitura da spec 05".
-- **Passo 1** integrado (PR #55). **Passo 2 (RevenueCat com o Test Store)** pronto para
-  revisão na branch `fase6/assinatura` (06/12): serviço próprio com Test Store e falso,
-  `singleTop` com `setIntent`, conferido no S22 (development e prévia). Pendentes para o
-  planejamento: as divergências da spec 05 e o Block Store. Seção "Fase 6 · Passo 2".
+- **Passo 1** integrado (PR #55). **Passo 2** integrado (PR #56): o responsável aprovou o
+  `setIntent` no plugin do `singleTop` e decidiu manter o Block Store (06/12). Pendentes para
+  o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
+- **Passo 3 (tela de assinatura e Perfil → Assinatura)** pronto para revisão na branch
+  `fase6/tela-assinatura`. Seção "Fase 6 · Passo 3".
 
 **Fase 5 (histórico):**
 
@@ -377,7 +378,90 @@ atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src
 15. A `react-native-purchases` traz `com.android.vending.BILLING`: entra na lista de
     permitidas do `check:manifest` no passo 2 (S14).
 
-## Fase 6 · Passo 2 · RevenueCat com o Test Store (em andamento, 05/12/2026)
+## Fase 6 · Passo 3 · Tela de assinatura e Perfil → Assinatura (06/12/2026)
+
+Branch `fase6/tela-assinatura`, a partir da `main` com o PR #56.
+
+### Documentação consultada
+
+- **Política de assinaturas do Google Play** (support.google.com, answer 9900533):
+  - a oferta mostra, sem nenhum toque a mais, o preço, a periodicidade da cobrança, a
+    renovação automática, se a assinatura é necessária para usar o app e como cancelar;
+  - é violação mostrar o anual "principalmente em custo mensal": o total cobrado vem em
+    destaque, e o equivalente por mês é texto secundário;
+  - a tela deixa claro que dá para usar o app sem assinar, com o botão de fechar visível.
+- **Google Play Billing, assinaturas:** o link da área de assinaturas é
+  `https://play.google.com/store/account/subscriptions`. A forma com `sku` e `package`,
+  que abre direto a nossa assinatura, depende do identificador do produto no Google Play
+  (passo 6).
+- **RevenueCat:** o produto traz `pricePerMonthString` e `pricePerYearString`, já formatados
+  pela loja. O equivalente por mês do anual e os 12 meses do mensal vêm daí: o app não faz conta
+  de dinheiro.
+
+### O que entrou
+
+- **`src/domain/subscriptionOffer.ts`:**
+  - economia do anual sobre 12 meses do mensal, em porcentagem inteira, arredondada para
+    baixo, em centavos;
+  - null sem economia, com moedas diferentes ou sem um dos planos;
+  - o anual pré-selecionado.
+- **`SubscriptionPlan`** ganhou `pricePerMonthLabel` e `pricePerYearLabel` (da loja; null quando
+  ela não informa, e a tela não mostra).
+- **Tela de assinatura** (`app/plans.tsx`, `PlansScreen`):
+  - o que o Premium inclui (sem promessa de detectar sites e sem termo explícito);
+  - anual em cima, selecionado, com o total por ano em destaque e, embaixo, o equivalente por
+    mês e a economia ("45% sobre 12 meses do mensal (R$ 238,80)"); mensal embaixo;
+  - planos como opção de rádio para o leitor de tela, com preço e detalhes no nome;
+  - textos de renovação, periodicidade, cobrança pelo Google Play e cancelamento do plano
+    escolhido, antes do botão;
+  - "Restaurar compras", termos e privacidade, "Agora não" e a lembrança do plano gratuito;
+  - estados: carregando, sem internet, erro da loja, indisponível (todos com "Tentar de
+    novo"), abrindo o Google Play, pendente, cancelada (sem mensagem), erro na compra e
+    sucesso;
+  - com o Premium ativo, não oferece os planos: "Você já tem o Premium" e "Gerenciar
+    assinatura".
+- **Perfil → Assinatura** (`app/subscription.tsx`, `SubscriptionStatusScreen`):
+  - plano atual: teste ("Termina em 5 dias, em 11 de dezembro de 2026", "Termina amanhã",
+    "Termina hoje"), Premium ("Renova em..." ou "Termina em..., sem renovação") ou gratuito;
+  - "Ver os planos" (fora do Premium), "Restaurar compras" e "Gerenciar assinatura";
+  - aviso quando a última consulta falhou (vale o último estado conhecido).
+  - No Perfil, o item "Assinatura" mostra o plano atual.
+- **Termos e privacidade:** `TERMS_URL` e `PRIVACY_POLICY_URL` (`.env.example`), só https,
+  conferidos no build e no app. Sem endereço (até a Fase 7), a tela mostra "Termos de uso: em
+  preparação".
+- **`getAppPremiumTracker`:** recria o estado se o serviço mudar (só acontece nos testes).
+
+### Testes
+
+- 1255 no Jest (eram 1213), com as duas telas sobre as rotas reais e o serviço falso.
+- **5 mutações de controle**, todas pegas:
+  - mensal pré-selecionado;
+  - mensagem na compra cancelada;
+  - sem o texto de cancelamento;
+  - economia arredondada para cima;
+  - planos oferecidos a quem já é Premium.
+- Um teste confere que nenhum texto da assinatura fala em sites, navegação, domínio ou endereço.
+
+### No S22 (06/12, development pelo Metro, tema escuro, fonte do sistema em 1,15)
+
+- **Test Store (com o Premium da compra anual de teste):** Perfil → Assinatura mostrou
+  "Premium" e "Renova em 6 de dezembro de 2026" (renovação acelerada). "Gerenciar assinatura"
+  abriu a área de assinaturas do Google Play.
+- **Serviço falso:**
+  - Perfil → Assinatura mostrou "Teste do Premium" e "Termina em 6 dias, em 12 de dezembro de
+    2026";
+  - "Ver os planos": anual selecionado, "R$ 129,90 por ano", "Equivale a R$ 10,82 por mês" e
+    "Economia de 45% sobre 12 meses do mensal (R$ 238,80)"; mensal "R$ 19,90 por mês";
+  - os textos obrigatórios aparecem antes do botão;
+  - "Assinar o plano anual" deu "Pronto, o Premium está ativo"; depois, Perfil → Assinatura
+    mostrou "Renova em 6 de dezembro de 2027".
+  - Limpo depois pelas ferramentas do app ("Falso: apagar a compra" e de volta ao Test Store).
+- **Falta:**
+  - a tela de planos com o Test Store, que só aparece quando a compra anual de teste expirar
+    (renovação acelerada);
+  - fonte no máximo e TalkBack, no roteiro S9.
+
+## Fase 6 · Passo 2 · RevenueCat com o Test Store (05 e 06/12/2026, PR #56)
 
 Branch `fase6/assinatura`, a partir da `main` com o PR #55.
 
@@ -433,8 +517,8 @@ segurança de dados do Google Play e atributos.
   `setIntent` no `onNewIntent` da `MainActivity`, sem o qual o link de emergência com o app
   fechado abria no Início (ver "Prévia (06/12/2026)").
 - **Block Store** (não está na spec nem no doc 02): o SDK guarda o identificador anônimo no
-  backup do Google. Levar à declaração de segurança de dados e decidir se fica (ver "Block
-  Store").
+  backup do Google. **Fica** (responsável, 06/12); entra na declaração de segurança de dados
+  da Fase 7 (ver "Block Store").
 - **5.7, no Test Store:** o Test Store só aceita preço em **dólar**. Os produtos `mensal` e
   `anual` (Premium, assinatura com renovação automática, sem teste grátis) foram criados com
   US$ 19,90 e US$ 129,90, os mesmos números dos preços em reais, para a economia do anual ser
@@ -542,11 +626,13 @@ Visto no logcat do development (06/12, 14:57) e conferido no código do SDK
   execução do SDK. Se for excluída no Gradle, o SDK registra "Cannot find Blockstore at
   runtime. Disabling automatic backups." e não usa o Block Store. Exigiria um plugin de
   configuração. **Não feito:** decisão do responsável e do planejamento.
-- **Para a declaração de segurança de dados (passo do Google Play):** declarar o identificador
-  anônimo do RevenueCat (identificador do app, para gestão das compras), sabendo que ele também
-  fica no backup do Google da conta do usuário. Decidir no planejamento se mantém o Block Store
-  (compras voltam sozinhas depois de reinstalar) ou se exclui a dependência (só "Restaurar
-  compras").
+- **Decidido pelo responsável (06/12/2026): o Block Store fica.** Ele guarda só o identificador
+  anônimo e devolve a assinatura depois de reinstalar. A dependência não é excluída.
+- **Para a declaração de segurança de dados (Fase 7):** declarar o identificador anônimo do
+  RevenueCat (identificador do app, para gerir as compras) junto com o histórico de compras
+  (spec 05, 4.4). Registrar que o identificador também fica no backup do Google da conta do
+  usuário (Block Store, criptografado de ponta a ponta no Android 9 ou mais novo, com bloqueio
+  de tela), e que nenhum dado do app vai por esse caminho.
 
 ### No S22 (06/12/2026, development pelo Metro)
 

@@ -1,6 +1,10 @@
 import type { ConfigContext } from 'expo/config';
 
-import buildConfig, { resolveContentConfig, resolveRevenueCatKey } from '../../app.config';
+import buildConfig, {
+  resolveContentConfig,
+  resolveLegalUrls,
+  resolveRevenueCatKey,
+} from '../../app.config';
 
 // A verificação do build (spec 04, 4.1 e P15): o app.config.ts é avaliado no
 // prebuild, no Metro e no EAS; um erro aqui impede o build.
@@ -56,6 +60,8 @@ describe('app.config.ts', () => {
     REVENUECAT_TEST_STORE_API_KEY: process.env.REVENUECAT_TEST_STORE_API_KEY,
     REVENUECAT_GOOGLE_API_KEY: process.env.REVENUECAT_GOOGLE_API_KEY,
     EAS_BUILD: process.env.EAS_BUILD,
+    TERMS_URL: process.env.TERMS_URL,
+    PRIVACY_POLICY_URL: process.env.PRIVACY_POLICY_URL,
   };
   afterEach(() => {
     for (const [key, value] of Object.entries(saved)) {
@@ -103,6 +109,39 @@ describe('app.config.ts', () => {
     delete process.env.CONTENT_BASE_URL;
     process.env.REVENUECAT_TEST_STORE_API_KEY = 'test_AbC123';
     expect(buildConfig(context).extra?.revenueCatApiKey).toBe('test_AbC123');
+  });
+
+  it('leva os endereços dos termos e da privacidade, quando definidos', () => {
+    process.env.APP_ENV = 'production';
+    delete process.env.CONTENT_BASE_URL;
+    process.env.TERMS_URL = 'https://exemplo.com.br/termos';
+    delete process.env.PRIVACY_POLICY_URL;
+    const extra = buildConfig(context).extra;
+    expect(extra?.termsUrl).toBe('https://exemplo.com.br/termos');
+    expect(extra && 'privacyPolicyUrl' in extra ? extra.privacyPolicyUrl : 'ausente').toBe(
+      undefined,
+    );
+  });
+});
+
+describe('resolveLegalUrls (spec 05, 5.5)', () => {
+  it('lê TERMS_URL e PRIVACY_POLICY_URL, sem espaços', () => {
+    expect(
+      resolveLegalUrls({
+        TERMS_URL: ' https://exemplo.com.br/termos ',
+        PRIVACY_POLICY_URL: 'https://exemplo.com.br/privacidade',
+      }),
+    ).toEqual({
+      termsUrl: 'https://exemplo.com.br/termos',
+      privacyPolicyUrl: 'https://exemplo.com.br/privacidade',
+    });
+  });
+
+  it('vazios ou ausentes: ficam de fora', () => {
+    expect(resolveLegalUrls({ TERMS_URL: '  ' })).toEqual({
+      termsUrl: undefined,
+      privacyPolicyUrl: undefined,
+    });
   });
 });
 

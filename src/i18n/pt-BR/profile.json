@@ -4,6 +4,7 @@
     "app": "O app"
   },
   "items": {
+    "subscription": "Assinatura",
     "compulsions": "O que você quer mudar",
     "shortVideos": "Apps e limite",
     "shortVideosHint": "Limite de {{minutes}} min por dia, somado entre os apps",

@@ -114,6 +114,8 @@ export class RevenueCatSubscriptionService implements SubscriptionService {
     return packages.map(({ period, pkg }) => ({
       period,
       priceLabel: pkg.product.priceString,
+      pricePerMonthLabel: pkg.product.pricePerMonthString ?? null,
+      pricePerYearLabel: pkg.product.pricePerYearString ?? null,
       price: pkg.product.price,
       currencyCode: pkg.product.currencyCode,
     }));
