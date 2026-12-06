@@ -22,6 +22,8 @@ import {
 // vez só.
 const mockDatabaseState = jest.fn<DatabaseState, []>(() => ({ status: 'ready' }));
 let mockRepositories: Repositories;
+// O banco do teste, para gravar com outro relógio (sessões de emergência antigas).
+let testDb: Awaited<ReturnType<typeof createTestDatabase>>['db'];
 jest.mock('@/data/bootstrap', () => ({
   useDatabase: () => mockDatabaseState(),
   getRepositories: () => mockRepositories,
@@ -74,7 +76,8 @@ function addAdult(daysAgo = 20) {
 const dayKeyAgo = (days: number) => toDayKey(addCalendarDays(new Date(), -days));
 
 beforeEach(async () => {
-  mockRepositories = createRepositories((await createTestDatabase()).db);
+  testDb = (await createTestDatabase()).db;
+  mockRepositories = createRepositories(testDb);
   mockMonitoring = new FakeMonitoringModule();
   mockService = new FakeSubscriptionService(memoryFakeStorage());
   onboardingStatus.setCompleted(true);
@@ -232,7 +235,8 @@ describe('estatísticas no gratuito (spec 05, 5.1)', () => {
     await renderRouter(APP_DIR, { initialUrl: '/stats' });
     expect(await screen.findByTestId('stats-free-window')).toBeOnTheScreen();
     const streaks = within(screen.getByTestId('stats-streaks'));
-    expect(streaks.getByText('Nenhuma recaída registrada')).toBeOnTheScreen();
+    // A recaída de 8 dias atrás fica fora da janela: o texto vazio fala da janela.
+    expect(streaks.getByText('Nenhuma recaída nos últimos 7 dias')).toBeOnTheScreen();
     expect(streaks.getByText(/^Atual: /)).toBeOnTheScreen();
     expect(streaks.getByText(/^Maior: /)).toBeOnTheScreen();
     expect(streaks.queryByText('Histórico')).toBeNull();
@@ -240,6 +244,33 @@ describe('estatísticas no gratuito (spec 05, 5.1)', () => {
       within(screen.getByTestId('stats-check-ins')).getByText('1 check-in respondido'),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('stats-risk-apps')).toBeNull();
+  });
+
+  it('sem nada na janela: os textos vazios falam dos últimos 7 dias', async () => {
+    free();
+    const adult = addAdult(20);
+    // Tudo fora da janela: check-in, recaída, emergência e vitória de 9 dias atrás.
+    mockRepositories.checkIns.answer({
+      compulsionId: adult,
+      dayKey: dayKeyAgo(9),
+      answer: 'no_relapse',
+    });
+    mockRepositories.relapses.record({ compulsionId: adult, dayKey: dayKeyAgo(8) });
+    const old = createRepositories(testDb, () => addCalendarDays(new Date(), -9));
+    const session = old.emergencySessions.start('home');
+    old.emergencySessions.finish(session.id, 'passed');
+    await renderRouter(APP_DIR, { initialUrl: '/stats' });
+    const streaks = within(await screen.findByTestId('stats-streaks'));
+    expect(streaks.getByText('Nenhuma recaída nos últimos 7 dias')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('stats-check-ins')).getByText('Nenhum check-in nos últimos 7 dias'),
+    ).toBeOnTheScreen();
+    const general = within(screen.getByTestId('stats-general'));
+    expect(
+      general.getByText('O botão de emergência não foi usado nos últimos 7 dias'),
+    ).toBeOnTheScreen();
+    expect(general.getByText('Nenhuma vitória nos últimos 7 dias')).toBeOnTheScreen();
+    expect(screen.queryByText(/ainda/)).toBeNull();
   });
 
   it('no teste, todo o histórico', async () => {

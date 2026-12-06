@@ -125,7 +125,11 @@ export function StatsScreen() {
           )}
         </>
       )}
-      <GeneralSection stats={data.emergency} victories={data.victories} />
+      <GeneralSection
+        stats={data.emergency}
+        victories={data.victories}
+        windowDays={access.statsWindowDays}
+      />
     </Screen>
   );
 }
@@ -165,9 +169,9 @@ function AbstinenceSections({ stats, access }: { stats: AbstinenceStats; access:
       <StreaksCard
         streaks={stats.streaks}
         relapses={stats.relapses}
-        showHistory={access.statsWindowDays === null}
+        windowDays={access.statsWindowDays}
       />
-      <CheckInsCard stats={stats} />
+      <CheckInsCard stats={stats} windowDays={access.statsWindowDays} />
       {/* Depende do monitoramento: fora do gratuito (spec 05, 5.1). */}
       {access.riskAppsStats ? <RiskAppsCard stats={stats} /> : null}
     </>
@@ -477,19 +481,26 @@ function DaysCard({ stats }: { stats: ModerationStats }) {
   );
 }
 
+/**
+ * Janela do gratuito em dias (spec 05, 5.1); nula no teste e no Premium. Com
+ * ela, os textos vazios falam da janela ("nos últimos 7 dias"), não de sempre.
+ */
+type WindowDays = number | null;
+
 function StreaksCard({
   streaks,
   relapses,
-  showHistory = true,
+  windowDays = null,
 }: {
   streaks: StreakStats;
   relapses?: number;
-  /** A lista das sequências é histórico: fora do gratuito (spec 05, 5.1). */
-  showHistory?: boolean;
+  windowDays?: WindowDays;
 }) {
   const { t } = useTranslation('stats');
   const theme = useTheme();
   const days = (count: number) => t('streaks.days', { count });
+  // A lista das sequências é histórico: fora do gratuito.
+  const showHistory = windowDays === null;
   return (
     <Card testID="stats-streaks">
       <Text variant="heading" accessibilityRole="header">
@@ -497,7 +508,13 @@ function StreaksCard({
       </Text>
       <Text variant="bodyStrong">{t('streaks.current', { days: days(streaks.current) })}</Text>
       <Text variant="bodyStrong">{t('streaks.longest', { days: days(streaks.longest) })}</Text>
-      {relapses !== undefined ? <Text>{t('streaks.relapses', { count: relapses })}</Text> : null}
+      {relapses !== undefined ? (
+        <Text>
+          {relapses === 0 && windowDays !== null
+            ? t('freeWindow.relapses', { count: windowDays })
+            : t('streaks.relapses', { count: relapses })}
+        </Text>
+      ) : null}
       {showHistory ? (
         <>
           <Text variant="caption" color="textMuted">
@@ -525,7 +542,7 @@ function StreaksCard({
   );
 }
 
-function CheckInsCard({ stats }: { stats: AbstinenceStats }) {
+function CheckInsCard({ stats, windowDays }: { stats: AbstinenceStats; windowDays: WindowDays }) {
   const { t } = useTranslation('stats');
   const { checkIns } = stats;
   return (
@@ -533,7 +550,11 @@ function CheckInsCard({ stats }: { stats: AbstinenceStats }) {
       <Text variant="heading" accessibilityRole="header">
         {t('checkIns.title')}
       </Text>
-      <Text variant="bodyStrong">{t('checkIns.answered', { count: checkIns.total })}</Text>
+      <Text variant="bodyStrong">
+        {checkIns.total === 0 && windowDays !== null
+          ? t('freeWindow.checkIns', { count: windowDays })
+          : t('checkIns.answered', { count: checkIns.total })}
+      </Text>
       {checkIns.total > 0 ? (
         <Text color="textMuted">
           {t('checkIns.breakdown', { noRelapse: checkIns.noRelapse, relapse: checkIns.relapse })}
@@ -601,9 +622,11 @@ function RiskAppsCard({ stats }: { stats: AbstinenceStats }) {
 function GeneralSection({
   stats,
   victories,
+  windowDays,
 }: {
   stats: EmergencySummary;
   victories: VictorySummary;
+  windowDays: WindowDays;
 }) {
   const { t } = useTranslation('stats');
   return (
@@ -611,7 +634,11 @@ function GeneralSection({
       <Text variant="heading" accessibilityRole="header">
         {t('general.title')}
       </Text>
-      <Text variant="bodyStrong">{t('general.emergency', { count: stats.total })}</Text>
+      <Text variant="bodyStrong">
+        {stats.total === 0 && windowDays !== null
+          ? t('freeWindow.emergency', { count: windowDays })
+          : t('general.emergency', { count: stats.total })}
+      </Text>
       {stats.total > 0 ? (
         <>
           <Text>{t('general.fromHome', { count: stats.bySource.home })}</Text>
@@ -620,7 +647,11 @@ function GeneralSection({
         </>
       ) : null}
       <View testID="stats-victories">
-        <Text variant="bodyStrong">{t('general.victories', { count: victories.total })}</Text>
+        <Text variant="bodyStrong">
+          {victories.total === 0 && windowDays !== null
+            ? t('freeWindow.victories', { count: windowDays })
+            : t('general.victories', { count: victories.total })}
+        </Text>
         {victories.total > 0 ? (
           <>
             <Text>{t('general.victoriesEmergency', { count: victories.emergency })}</Text>

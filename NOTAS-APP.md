@@ -15,8 +15,8 @@ do protótipo continua em `prototype/NOTAS.md`.
   o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
 - **Passo 3** integrado (PR #57), aprovado no S22 pelo responsável (06/12).
 - **Passo 4 (plano gratuito aplicado)** pronto para revisão na branch `fase6/plano-gratuito`.
-  Seção "Fase 6 · Passo 4". Observação para a revisão: os textos vazios das estatísticas
-  no gratuito.
+  Seção "Fase 6 · Passo 4". Ajuste da revisão: os textos vazios das estatísticas no
+  gratuito falam da janela.
 
 **Fase 5 (histórico):**
 
@@ -504,12 +504,20 @@ pelo `adb`, só leitura.
   - tirei a faixa das 20h30 e o Afinador, e o serviço desligou como antes;
   - voltei ao Test Store: "Premium", e o nativo com `premium` true.
 
-### Observação para a revisão
+### Ajuste da revisão (PR #58, 06/12)
 
-- **Estatísticas no gratuito:** os textos vazios continuam os de sempre ("Nenhum check-in
-  respondido ainda", "Nenhuma recaída registrada"). Para quem tem check-ins com mais de 7 dias,
-  "ainda" fica impreciso. O aviso da janela, logo acima, explica o recorte. Não mudei o texto
-  sem a revisão.
+- **Estatísticas no gratuito:** na revisão, o responsável pediu que os textos vazios que
+  dependem da janela falem dela. Com zero itens na janela, aparecem:
+  - recaídas: "Nenhuma recaída nos últimos 7 dias";
+  - check-ins: "Nenhum check-in nos últimos 7 dias";
+  - botão de emergência: "O botão de emergência não foi usado nos últimos 7 dias";
+  - vitórias: "Nenhuma vitória nos últimos 7 dias".
+- Todos têm a forma de 1 dia; o número é o tamanho da janela, e por isso não há forma de zero.
+- No teste e no Premium, os textos continuam os de sempre.
+- As vitórias por origem ("No botão de emergência: nenhuma vitória") não falam de tempo e
+  ficaram como estão.
+- Teste novo em `freePlan.test.tsx`. 2 mutações de controle, ambas pegas: ignorar a janela, e
+  usar o texto da janela também no Premium.
 
 ### Fica para o passo 5 (ordem da spec, seção 6)
 

@@ -65,6 +65,11 @@ const PLURALS_WITHOUT_ZERO: string[] = [
   'progress:remaining',
   // A janela do gratuito tem sempre 7 dias (FREE_STATS_WINDOW_DAYS).
   'stats:freeWindow.note',
+  // Os textos vazios da janela do gratuito: o número é o tamanho da janela.
+  'stats:freeWindow.relapses',
+  'stats:freeWindow.checkIns',
+  'stats:freeWindow.emergency',
+  'stats:freeWindow.victories',
 ];
 
 describe('plurais do pt-BR', () => {

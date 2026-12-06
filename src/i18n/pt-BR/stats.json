@@ -80,7 +80,15 @@
   },
   "freeWindow": {
     "note_one": "No plano gratuito, check-ins, recaídas, botão de emergência e vitórias mostram o último dia. As sequências atual e maior contam todo o seu histórico.",
-    "note_other": "No plano gratuito, check-ins, recaídas, botão de emergência e vitórias mostram os últimos {{count}} dias. As sequências atual e maior contam todo o seu histórico."
+    "note_other": "No plano gratuito, check-ins, recaídas, botão de emergência e vitórias mostram os últimos {{count}} dias. As sequências atual e maior contam todo o seu histórico.",
+    "relapses_one": "Nenhuma recaída no último dia",
+    "relapses_other": "Nenhuma recaída nos últimos {{count}} dias",
+    "checkIns_one": "Nenhum check-in no último dia",
+    "checkIns_other": "Nenhum check-in nos últimos {{count}} dias",
+    "emergency_one": "O botão de emergência não foi usado no último dia",
+    "emergency_other": "O botão de emergência não foi usado nos últimos {{count}} dias",
+    "victories_one": "Nenhuma vitória no último dia",
+    "victories_other": "Nenhuma vitória nos últimos {{count}} dias"
   },
   "streaks": {
     "title": "Sequências",
