@@ -65,6 +65,38 @@ export function resolveContentConfig(
   return value;
 }
 
+// Assinaturas (spec 05, 5.12): chave pública do SDK do RevenueCat por variante, lida de
+// variável de ambiente (no computador, no arquivo .env.local, fora do git; nos builds de
+// loja, nas variáveis do EAS). A chave pública é feita para ir no app; mesmo assim, não
+// fica no repositório.
+// - development: a do Test Store (REVENUECAT_TEST_STORE_API_KEY). Sem ela, o serviço falso.
+// - preview: nenhuma. A prévia é build de release, e o SDK fecha o app de propósito com a
+//   chave do Test Store num build de release: a prévia usa o serviço falso.
+// - production: só a do Google Play (REVENUECAT_GOOGLE_API_KEY, que começa com "goog_").
+//   Qualquer outra derruba o build. No EAS (EAS_BUILD), também derruba o build sem chave.
+const GOOGLE_PLAY_KEY_PREFIX = 'goog_';
+
+export function resolveRevenueCatKey(
+  environment: Environment,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string | null {
+  if (environment === 'development') return env.REVENUECAT_TEST_STORE_API_KEY?.trim() || null;
+  if (environment === 'preview') return null;
+  const key = env.REVENUECAT_GOOGLE_API_KEY?.trim() || null;
+  if (key !== null && !key.startsWith(GOOGLE_PLAY_KEY_PREFIX)) {
+    throw new Error(
+      'A produção só aceita a chave pública do RevenueCat para o Google Play ' +
+        `("${GOOGLE_PLAY_KEY_PREFIX}..."), nunca a do Test Store. Confira REVENUECAT_GOOGLE_API_KEY.`,
+    );
+  }
+  if (key === null && env.EAS_BUILD === 'true') {
+    throw new Error(
+      'Build de loja sem a chave do RevenueCat: defina REVENUECAT_GOOGLE_API_KEY no EAS.',
+    );
+  }
+  return key;
+}
+
 function readEnvironment(): Environment {
   const value = process.env.APP_ENV || 'development';
   if (!(value in ENVIRONMENTS)) {
@@ -123,6 +155,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-system-ui',
       './plugins/with-local-cmake',
       './plugins/with-font-scale-config-changes',
+      // Tela principal em singleTop: com singleTask, a compra pode ser cancelada ao
+      // voltar pelo ícone (recomendação do RevenueCat; spec 05, passo 2).
+      './plugins/with-main-activity-single-top',
       // Player dos vídeos dos marcos (spec 04, 5.6): sem reprodução em segundo plano
       // (que acrescentaria um serviço e as permissões FOREGROUND_SERVICE*) e sem
       // imagem sobre imagem. Desligados de propósito, não só por omissão.
@@ -137,6 +172,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // chave fica de fora: a serialização do Expo (serializeAndEvaluate, no @expo/config)
       // transforma `null` em `{}`, que o app recusaria como endereço inválido.
       contentBaseUrl: resolveContentConfig(environment) ?? undefined,
+      // Assinaturas (spec 05, 5.12): ver resolveRevenueCatKey acima. Sem chave, fica de fora,
+      // pelo mesmo motivo do endereço do conteúdo.
+      revenueCatApiKey: resolveRevenueCatKey(environment) ?? undefined,
       eas: { projectId: EAS_PROJECT_ID },
     },
   };

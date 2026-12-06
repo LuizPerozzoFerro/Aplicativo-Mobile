@@ -160,5 +160,58 @@
     "saveFailed": "Não foi possível guardar a simulação; nada foi mudado.",
     "noCompulsion": "Nenhuma compulsão ativa.",
     "removed": "compulsão apagada"
+  },
+  "subscription": {
+    "title": "Assinatura",
+    "kind": "Serviço em uso: {{kind}}",
+    "kinds": {
+      "revenuecat": "RevenueCat (Test Store)",
+      "fake": "serviço falso",
+      "unavailable": "nenhum (sem chave)"
+    },
+    "keyConfigured": "Chave do Test Store: configurada",
+    "keyMissing": "Chave do Test Store: não configurada (só o serviço falso)",
+    "planState": "Plano agora: {{state}}",
+    "planStates": {
+      "trial": "teste de 7 dias",
+      "premium": "Premium",
+      "free": "gratuito"
+    },
+    "premiumUnknown": "Premium: ainda sem resposta do serviço",
+    "premiumActive": "Premium: ativo até {{date}}, {{renew}}",
+    "premiumInactive": "Premium: inativo",
+    "noDate": "sem data",
+    "renews": "renova sozinho",
+    "noRenew": "sem renovação",
+    "stale": "A última consulta falhou: vale o último estado conhecido.",
+    "plan": "{{period}}: {{price}}",
+    "periods": {
+      "monthly": "Mensal",
+      "annual": "Anual"
+    },
+    "loadPlans": "Ver os planos e os preços",
+    "buyMonthly": "Assinar o mensal",
+    "buyAnnual": "Assinar o anual",
+    "restore": "Restaurar compras",
+    "fakeUnlink": "Falso: tirar o Premium do aparelho (como reinstalar)",
+    "fakeClear": "Falso: apagar a compra (como deixar expirar)",
+    "useTestStore": "Usar o Test Store (recarrega o app)",
+    "useFake": "Usar o serviço falso (recarrega o app)",
+    "results": {
+      "purchased": "Compra concluída: Premium ativo.",
+      "restored": "Compras restauradas: Premium ativo.",
+      "nothing_to_restore": "Nada a restaurar nesta conta.",
+      "cancelled": "Compra cancelada.",
+      "pending": "Pagamento pendente: o Premium vem quando a loja confirmar.",
+      "failed": "Não deu certo: {{reason}}"
+    },
+    "failures": {
+      "network": "sem internet ou servidor fora do ar.",
+      "not_allowed": "compras bloqueadas neste aparelho ou conta.",
+      "unavailable": "nenhum plano à venda (oferta padrão ou chave).",
+      "already_owned": "esta conta já tem a assinatura; use \"Restaurar compras\".",
+      "store": "problema na loja (inclui a falha simulada do Test Store).",
+      "unknown": "erro desconhecido."
+    }
   }
 }

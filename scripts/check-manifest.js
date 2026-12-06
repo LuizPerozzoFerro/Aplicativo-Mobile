@@ -48,6 +48,9 @@ const ALLOWED_PERMISSIONS = [
   // comum, sem pedido ao usuário; liberada em todas as variantes por decisão do
   // responsável (23/11/2026), para o aparelho de teste rodar o mesmo app dos testadores.
   'android.permission.ACCESS_NETWORK_STATE',
+  // Compras pelo Google Play Billing: vem com a react-native-purchases (RevenueCat),
+  // spec 05, S14. Permissão comum, sem pedido ao usuário.
+  'com.android.vending.BILLING',
 ];
 
 // Só na variante de desenvolvimento (pacote terminado em .dev): as do dev

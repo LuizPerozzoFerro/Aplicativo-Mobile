@@ -165,6 +165,18 @@ describe('lista de permissões permitidas (spec 03, seção 5.8)', () => {
     }
   });
 
+  it('aceita a das compras pelo Google Play (RevenueCat) em todas as variantes (spec 05, S14)', () => {
+    for (const pkg of ['br.com.quedo.app.dev', 'br.com.quedo.app.preview', 'br.com.quedo.app']) {
+      expect(findForbidden(withPermission(pkg, 'com.android.vending.BILLING'))).toEqual([]);
+    }
+  });
+
+  it('acusa o identificador de publicidade, que o RevenueCat não precisa', () => {
+    expect(
+      findForbidden(withPermission('br.com.quedo.app', 'com.google.android.gms.permission.AD_ID')),
+    ).toEqual(['permissão fora da lista permitida: com.google.android.gms.permission.AD_ID']);
+  });
+
   it('acusa como proibida a de manter o processo acordado (ExoPlayer), mesmo no desenvolvimento', () => {
     expect(
       findForbidden(withPermission('br.com.quedo.app.dev', 'android.permission.WAKE_LOCK')),

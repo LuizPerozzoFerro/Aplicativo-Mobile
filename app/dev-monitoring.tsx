@@ -9,6 +9,7 @@ import { toDayKey } from '@/domain/day';
 import { SUGGESTED_PACKAGES } from '@/domain/suggestedApps';
 import { ContentDevTools } from '@/features/content/ContentDevTools';
 import { StreakSimulationDevTools } from '@/features/milestones/StreakSimulationDevTools';
+import { SubscriptionDevTools } from '@/features/plan/SubscriptionDevTools';
 import { UsageDevTools } from '@/features/usage/UsageDevTools';
 import { getAppMonitoringSync } from '@/features/monitoring/useMonitoringSync';
 import { Button, Screen, Text } from '@/ui';
@@ -440,6 +441,8 @@ export default function DevMonitoringScreen() {
       <StreakSimulationDevTools />
       <ContentDevTools />
       <UsageDevTools />
+      {/* Fase 6 (spec 05, 5.12): não depende do módulo nativo de monitoramento. */}
+      <SubscriptionDevTools />
 
       <Button label={t('common:actions.back')} variant="text" onPress={() => router.back()} />
     </Screen>

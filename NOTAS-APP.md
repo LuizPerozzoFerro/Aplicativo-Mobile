@@ -10,9 +10,10 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Fase 5 concluída** (05/12/2026). Documentos do fechamento e spec 05 integrados (PR #54).
 - **Fase 6 (spec 05 v0.2):** leitura e decisões do responsável (05/12), na seção "Fase 6 ·
   Leitura da spec 05".
-- **Passo 1 (regras do plano, teste de 7 dias e migração `0011`)** na branch `fase6/plano`,
-  conferido no S22. Seção "Fase 6 · Passo 1". **Próximo:** revisão do PR; depois, o passo 2
-  (RevenueCat com o Test Store).
+- **Passo 1** integrado (PR #55). **Passo 2 (RevenueCat com o Test Store)** pronto para
+  revisão na branch `fase6/assinatura` (06/12): serviço próprio com Test Store e falso,
+  `singleTop` com `setIntent`, conferido no S22 (development e prévia). Pendentes para o
+  planejamento: as divergências da spec 05 e o Block Store. Seção "Fase 6 · Passo 2".
 
 **Fase 5 (histórico):**
 
@@ -375,6 +376,257 @@ atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src
 14. **Período de carência ligado** em cada plano básico (decisão do responsável).
 15. A `react-native-purchases` traz `com.android.vending.BILLING`: entra na lista de
     permitidas do `check:manifest` no passo 2 (S14).
+
+## Fase 6 · Passo 2 · RevenueCat com o Test Store (em andamento, 05/12/2026)
+
+Branch `fase6/assinatura`, a partir da `main` com o PR #55.
+
+### Documentação consultada (05/12/2026)
+
+RevenueCat: Test Store, instalação no React Native e no Expo, configuração do SDK,
+CustomerInfo, projetos e chaves, produtos e ofertas, identificação, restauração, preços,
+segurança de dados do Google Play e atributos.
+
+- **Test Store:** todo projeto novo já vem com um, com produtos de exemplo. Não precisa de
+  conta do Google nem de forma de pagamento. A compra abre uma janela do próprio SDK
+  ("compra com sucesso", "compra com falha" ou "cancelar"). Preço, duração e identificador
+  do produto **não se editam depois de salvos**. Renovação acelerada: mensal a cada 5 min,
+  anual a cada hora, até 5 vezes. Exige `react-native-purchases` 9.5.4 ou mais nova.
+- **A chave do Test Store num build de release derruba o app de propósito:** o SDK registra
+  um erro, mostra um alerta e fecha o app. Isso vale para qualquer build com
+  `debuggable=false`, incluindo os testes interno e fechado do Google Play. No React Native
+  não há como desligar isso. **Conflito com a spec 05, 5.12:** a prévia (`assembleRelease`)
+  não pode usar a chave do Test Store. Levado ao responsável.
+- **`launchMode`:** o RevenueCat avisa que `singleTask` (o padrão do Expo, e o da nossa
+  `MainActivity`) pode cancelar compras, e recomenda `singleTop` ou `standard`. Levado ao
+  responsável.
+- **Conta:** o plano é gratuito até US$ 2.500 de receita por mês. Na criação, o cartão é
+  pedido, mas é **opcional**.
+- **Dados:** o SDK envia o histórico de compras ligado ao identificador anônimo
+  (`$RCAnonymousID:...`), além do idioma, da moeda e das informações de aparelho, sistema e
+  versão. O identificador de publicidade só vai com integrações ou com a chamada explícita
+  dos identificadores, que **não usaremos**.
+- **Reinstalar:** a documentação diz que dá um identificador anônimo novo. "Restaurar compras"
+  junta as compras da mesma conta Google; a regra de transferência padrão do projeto fica como
+  está. **Corrigido no S22 (06/12):** o SDK guarda o identificador no Block Store do Google,
+  fora do `allowBackup`, e pode recuperá-lo depois de reinstalar. Ver "Block Store", abaixo.
+
+### Decisões do responsável (05/12/2026)
+
+1. **A prévia usa o serviço falso.** O Test Store fica só no development. Entra uma trava no
+   build para a produção nunca sair com a chave do Test Store.
+2. **`launchMode` da `MainActivity` vai para `singleTop`.** Depois da troca, conferir no
+   S22:
+   - toque nas notificações (check-in, marco, recomeço), com o app aberto e fechado: abre a
+     tela certa, sem uma segunda cópia do app;
+   - a tela de interrupção;
+   - o botão de emergência;
+   - a abertura pelo Metro.
+
+### Divergências da spec 05 (para o planejamento corrigir no fechamento)
+
+- **5.12:** a spec diz "development e prévia com a [chave] do Test Store". Ficou: development
+  com o Test Store; **prévia com o serviço falso**, porque a prévia é build de release e o
+  SDK fecha o app de propósito com a chave do Test Store; produção com a do Google Play.
+- **`launchMode` `singleTop`** (recomendação do RevenueCat, para a compra não ser cancelada
+  ao voltar pelo ícone) não está na spec. Entra por plugin de configuração, junto com o
+  `setIntent` no `onNewIntent` da `MainActivity`, sem o qual o link de emergência com o app
+  fechado abria no Início (ver "Prévia (06/12/2026)").
+- **Block Store** (não está na spec nem no doc 02): o SDK guarda o identificador anônimo no
+  backup do Google. Levar à declaração de segurança de dados e decidir se fica (ver "Block
+  Store").
+- **5.7, no Test Store:** o Test Store só aceita preço em **dólar**. Os produtos `mensal` e
+  `anual` (Premium, assinatura com renovação automática, sem teste grátis) foram criados com
+  US$ 19,90 e US$ 129,90, os mesmos números dos preços em reais, para a economia do anual ser
+  a mesma. Os reais vêm do Google Play no passo 6.
+- **5.7, a oferta:** o RevenueCat já tinha criado uma oferta `default` (com os produtos de
+  exemplo), então o responsável criou a nossa com o identificador **`standart`**. O app não
+  depende do identificador: usa a oferta marcada como padrão no painel (`offerings.current`).
+  Por isso, a `standart` precisa estar marcada como padrão. Direito de acesso: `premium`.
+
+### Biblioteca
+
+- `react-native-purchases` **12.1.0**, instalada com `npx expo install`. A versão mais nova
+  no npm em 05/12 exige `react-native` 0.88 ou mais nova. Sem plugin do Expo; código
+  nativo pelo autolinking (`purchases-hybrid-common` 21.3.0). Sem o pacote de interface.
+- **Manifesto de development juntado:** só uma permissão nova,
+  `com.android.vending.BILLING`, e nada de `AD_ID`. Entram também atividades do SDK e do
+  Billing (`ProxyBillingActivity`, a janela do Test Store e um proxy da Amazon, que fica
+  inativo). O `check:manifest` falha até a BILLING entrar na lista de permitidas, o que
+  está previsto neste passo (S14).
+
+### O que entrou
+
+- **`src/subscription/`** (só a integração):
+  - `types.ts`: a interface própria `SubscriptionService` (planos e preços, Premium,
+    comprar, restaurar, aviso de mudança), com os motivos de falha que a tela distingue;
+  - `RevenueCatSubscriptionService`: configura o SDK no primeiro uso, uma vez só;
+  - `FakeSubscriptionService`: preços de lançamento, compra e "conta" guardadas, e
+    resultado forçado da próxima operação;
+  - `UnavailableSubscriptionService`: produção sem chave; nunca dá Premium;
+  - `selection.ts`: development com o RevenueCat, ou o falso se escolhido ou sem chave;
+    prévia sempre com o falso; produção com o RevenueCat, ou nenhum sem chave, **nunca o
+    falso**;
+  - `testStore.ts`: a escolha e a compra falsa, no chave-valor das ferramentas de teste.
+- **Privacidade, no `configure`:**
+  - sem `appUserID` (identificador anônimo);
+  - `deviceIdentifierCollectionMode: MANUAL_ONLY`: o SDK não envia identificador do
+    aparelho por conta própria, e `collectDeviceIdentifiers` nunca é chamado;
+  - `diagnosticsEnabled: false`;
+  - nada de `logIn`, atributos ou integrações.
+  - **Logs:** `DEBUG` no development; fora dele, nível `ERROR` e um `setLogHandler` vazio,
+    que tira os logs do SDK até do logcat.
+- **Chaves por variante** (`app.config.ts`, `resolveRevenueCatKey`):
+  - development: `REVENUECAT_TEST_STORE_API_KEY`;
+  - prévia: nenhuma;
+  - produção: `REVENUECAT_GOOGLE_API_KEY`. **Trava:** a produção só aceita chave que
+    começa com `goog_`, e no EAS (`EAS_BUILD`) sem chave também derruba o build.
+  - Segunda barreira no app (`resolveRevenueCatApiKey`, em `variant.ts`): na produção, só
+    `goog_`; na prévia, nenhuma.
+  - No computador, as chaves ficam no `.env.local`, fora do git (modelo: `.env.example`).
+- **Último estado conhecido** (`src/features/plan/premiumTracker.ts` e `usePremium.ts`):
+  - consulta ao abrir o app e ao voltar do segundo plano;
+  - uma consulta que falha mantém o estado e marca "desatualizado": **nunca rebaixa**;
+  - compras, renovações e fins chegam pelo aviso do serviço.
+- **`singleTop`:** plugin `plugins/with-main-activity-single-top.js`, que também põe o
+  `setIntent(intent)` no `onNewIntent` da `MainActivity` (06/12).
+- **`check:manifest`:** `com.android.vending.BILLING` na lista de permitidas, em todas as
+  variantes. Teste novo: a `AD_ID` continua acusada.
+- **Tela de conferência → "Assinatura"** (só development; as ferramentas completas ficam
+  para o passo 8):
+  - serviço em uso, chave configurada ou não, plano agora e estado do Premium;
+  - planos e preços, comprar mensal e anual, restaurar;
+  - no falso, "tirar o Premium do aparelho" e "apagar a compra";
+  - troca entre Test Store e falso (recarrega o JS).
+- **Jest:** o SDK é simulado no `jest.setup.ts` (é ESM com código nativo e não carrega no
+  Jest), com os valores reais dos enums. O armazenamento das ferramentas de teste fica em
+  memória.
+
+### Testes
+
+- 1213 testes no Jest (eram 1121).
+- **10 mutações de controle**, todas pegas:
+  - plugin sem o `setIntent` no `onNewIntent` (06/12);
+  - `appUserID` no `configure`;
+  - coleta automática de identificadores;
+  - logs fora do development;
+  - prévia com o Test Store;
+  - produção com o serviço falso;
+  - rebaixar sem internet;
+  - produção aceitando a chave de teste, no `app.config` e na segunda barreira;
+  - Premium por outro direito que não o `premium`.
+
+### Block Store (para a declaração de segurança de dados)
+
+Visto no logcat do development (06/12, 14:57) e conferido no código do SDK
+(`purchases-android` 11.5.0, dentro do `react-native-purchases` 12.1.0, classe
+`com.revenuecat.purchases.blockstore.BlockstoreHelper`):
+
+- **O que grava:** só o identificador anônimo (`$RCAnonymousID:...`), no **Block Store** do
+  Google Play Services, com backup na nuvem ligado (`setShouldBackupToCloud`). Log: "Block
+  store: Storing UserID: ... in Block store". Na abertura seguinte: "Not storing user id since
+  there is one already present".
+- **Para que serve:** numa reinstalação, ou num aparelho novo restaurado da mesma conta Google,
+  o SDK lê o identificador guardado e **liga o identificador novo ao antigo** (alias no
+  RevenueCat). Com isso, as compras voltam sem "Restaurar compras".
+- **Quando funciona** (documentação do Google, developer.android.com/identity/block-store):
+  - no mesmo aparelho, só com o backup do Google ligado (Configurações → Google → Backup);
+  - em aparelho novo, pelo fluxo de restauração do Google;
+  - com criptografia de ponta a ponta no Android 9 ou mais novo, com bloqueio de tela.
+- **Fica fora do `allowBackup="false"`:** o Block Store é um canal à parte. Nenhum dado do app
+  vai por ele: nada de compulsões, uso ou estatísticas, nem o banco.
+- **A documentação do RevenueCat não fala disso.** Pelo contrário: diz que reinstalar gera um
+  identificador anônimo novo.
+- **Como desligar** (não documentado pelo RevenueCat, visto no código): a biblioteca
+  `com.google.android.gms:play-services-auth-blockstore` 16.4.0 entra como dependência de
+  execução do SDK. Se for excluída no Gradle, o SDK registra "Cannot find Blockstore at
+  runtime. Disabling automatic backups." e não usa o Block Store. Exigiria um plugin de
+  configuração. **Não feito:** decisão do responsável e do planejamento.
+- **Para a declaração de segurança de dados (passo do Google Play):** declarar o identificador
+  anônimo do RevenueCat (identificador do app, para gestão das compras), sabendo que ele também
+  fica no backup do Google da conta do usuário. Decidir no planejamento se mantém o Block Store
+  (compras voltam sozinhas depois de reinstalar) ou se exclui a dependência (só "Restaurar
+  compras").
+
+### No S22 (06/12/2026, development pelo Metro)
+
+- **Permissão de notificações:** o app de development estava com `POST_NOTIFICATIONS`
+  negada, e o disparo de teste do check-in não aparecia. Concedida pelo
+  `adb shell pm grant br.com.quedo.app.dev android.permission.POST_NOTIFICATIONS` (avisado ao
+  responsável).
+- **`singleTop` no APK:** `launchMode` 0x1 na `MainActivity`.
+- **Notificações** (check-in, recomeço e marco, pelo disparo de teste), tocando no texto da
+  notificação:
+
+  | | aberto | segundo plano | fechado (processo morto) |
+  |---|---|---|---|
+  | check-in | ok | ok | ok |
+  | recomeço | ok | ok | ok |
+  | marco | ok | ok | ok |
+
+  Em todos, uma só `MainActivity`, na mesma tarefa. As três abrem o app pelo intent do
+  lançador; fechado, ele abre no Início.
+- **Tela de interrupção** (Reddit como app de risco só para o teste; tirado depois pelo
+  Perfil → Apps de risco): abre por cima do app. "Emergência" abre "Este momento vai passar",
+  com uma só `MainActivity` na tarefa; voltar retorna para onde estava.
+- **Link de emergência** (`quedo-dev:///emergency?source=...`):
+  - app aberto e em segundo plano: abre a emergência na mesma `MainActivity`;
+  - **processo morto, com a tarefa nos recentes:** o app volta para a frente no Início, sem
+    a emergência (com `NEW_TASK` e também com `CLEAR_TOP | SINGLE_TOP`). No development, a
+    abertura a frio passa pela `DevLauncherActivity`, então o resultado sozinho não bastava.
+    Repetido na prévia: mesmo defeito, corrigido (abaixo).
+- **Abertura pelo Metro:** funciona. Depois de abrir a frio, a `DevLauncherActivity` pode
+  ficar por cima; resolve com `am force-stop`, `adb reverse` e o link do Metro de novo.
+- **Test Store:**
+  - planos US$ 19,90 e US$ 129,90, da oferta `standart`;
+  - cancelar: "Compra cancelada.";
+  - compra com falha: "Não deu certo: problema na loja...";
+  - **primeira compra válida deu "pendente":** os produtos estavam ligados a um direito
+    `quedo_pro`, criado na configuração inicial do painel, e não ao `premium`. O responsável
+    criou o `premium` e ligou o mensal e o anual. A compra mensal antiga passou a dar Premium
+    sozinha;
+  - depois da correção: "Restaurar compras" → "Compras restauradas: Premium ativo."; assinar o
+    anual → "Compra concluída: Premium ativo." (ativo até 16:14, renovação acelerada de 1
+    hora);
+  - logs do SDK: "Found 0 unsynced attributes" (nenhum atributo), identificador anônimo.
+
+### Prévia (06/12/2026): emergência com o app fechado
+
+- **Primeiro APK de prévia saiu com a configuração do development** (`assets/app.config`:
+  `environment: development`, esquema `quedo-dev` e a chave do Test Store), porque o
+  `assembleRelease` rodou sem `APP_ENV=preview`. O nativo vem do prebuild, mas a configuração
+  que o JS lê é gerada **durante o Gradle**. Ao abrir, o próprio RevenueCat mostrou "Wrong API
+  Key" e avisou que fecharia o app: a barreira do SDK funcionou. Refeito com `APP_ENV=preview`
+  também no Gradle (1 min 42 s, incremental): `environment: preview`, `quedo-preview` e **sem
+  chave**; `check:manifest` OK. A receita do CLAUDE.md (seção 10) foi corrigida. Na produção
+  pelo EAS, o perfil do `eas.json` define o ambiente para o build todo.
+- **Onboarding curto** pelos toques do `adb` (o Maestro não conseguiu subir o driver no
+  aparelho: "Device server died" e, numa tentativa, `INSTALL_FAILED_VERIFICATION_FAILURE`).
+  Sem permissões: a prévia fica sem serviço em primeiro plano, e o `am kill` mata o processo.
+- **Link de emergência** (`quedo-preview:///emergency?source=interruption`, `NEW_TASK`):
+
+  | | aberto | segundo plano | fechado (processo morto, tarefa nos recentes) |
+  |---|---|---|---|
+  | só `singleTop` | emergência | emergência | **Início** (`LaunchState: COLD`) |
+  | `singleTop` + `setIntent` | emergência | emergência | **emergência** (`COLD`) |
+
+  Sempre uma só `MainActivity`. Na Fase 4, com o `singleTask`, o caso fechado já abria na
+  emergência: a regressão veio da troca para `singleTop`.
+- **Causa:** com `singleTop`, o Android recria a `MainActivity` com o intent antigo (o do
+  ícone) e entrega o link pelo `onNewIntent`. O Expo descarta esse intent enquanto o app
+  carrega (`ReactActivityDelegateWrapper.onNewIntent`: `if (!loadAppReady.isCompleted) return
+  false`), e o JS lê o intent antigo.
+- **Correção:** a `MainActivity` guarda o link novo (`setIntent(intent)`) no `onNewIntent`.
+  Entra pelo mesmo plugin do `singleTop` (`keepNewIntent`), que para o prebuild com erro se a
+  `MainActivity` gerada mudar. Testada primeiro editando a `MainActivity` gerada da prévia; a
+  saída do plugin é o mesmo código.
+- **Sem efeito colateral:** depois da emergência, o ícone abre no Início com o app em segundo
+  plano e com o processo morto (o Android recria a tela com o intent original; o `setIntent`
+  só vale enquanto o processo vive).
+- As notificações de check-in, recomeço e marco abrem pelo intent do ícone e não dependem
+  disso.
+- A prévia ficou instalada no S22 (`br.com.quedo.app.preview`, com onboarding feito e sem
+  permissões).
 
 ## Fase 6 · Passo 1 · Regras do plano, teste de 7 dias e migração (05/12/2026)
 

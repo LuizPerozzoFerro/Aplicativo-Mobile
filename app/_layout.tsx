@@ -12,6 +12,7 @@ import { useCatalogRefresh } from '@/features/content/useCatalog';
 import { useUsageHistorySync } from '@/features/usage/useUsageHistorySync';
 import { useMonitoringSync } from '@/features/monitoring/useMonitoringSync';
 import { useOnboardingCompleted } from '@/features/onboarding/onboardingStatus';
+import { usePremiumRefresh } from '@/features/plan/usePremium';
 import { EmptyState, Screen, useTheme } from '@/ui';
 
 export default function RootLayout() {
@@ -48,6 +49,8 @@ function AppNavigator() {
   useCatalogRefresh();
   // Histórico de uso e ponto de partida (spec 04, 4.4 e 5.7).
   useUsageHistorySync();
+  // Estado do Premium: último estado conhecido (spec 05, 4.2).
+  usePremiumRefresh();
 
   return (
     <Stack

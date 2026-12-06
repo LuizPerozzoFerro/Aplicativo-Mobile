@@ -21,6 +21,12 @@ export type Variant = {
    * o app usa só o catálogo embutido e o que já tiver guardado.
    */
   readonly contentBaseUrl: string | null;
+  /**
+   * Chave pública do SDK do RevenueCat (spec 05, 5.12): a do Test Store no
+   * development, a do Google Play na produção. Nula: o serviço falso (development
+   * sem chave e prévia) ou nenhum serviço (produção sem chave).
+   */
+  readonly revenueCatApiKey: string | null;
 };
 
 export function isEnvironment(value: unknown): value is Environment {
@@ -52,6 +58,25 @@ export function resolveContentBaseUrl(value: unknown, environment: Environment):
   return value.replace(/\/+$/, '');
 }
 
+/**
+ * Chave do RevenueCat da variante. Na produção, só a do Google Play ("goog_"):
+ * o build já recusa outra, no app.config.ts; aqui é a segunda barreira, para a
+ * chave do Test Store nunca chegar à loja. Na prévia, nenhuma.
+ */
+export function resolveRevenueCatApiKey(value: unknown, environment: Environment): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || /\s/.test(value)) {
+    throw new Error('Chave do RevenueCat inválida em expoConfig.extra.revenueCatApiKey');
+  }
+  if (environment === 'preview') {
+    throw new Error('A prévia não usa chave do RevenueCat: ela usa o serviço falso');
+  }
+  if (environment === 'production' && !value.startsWith('goog_')) {
+    throw new Error('A produção só aceita a chave do RevenueCat para o Google Play');
+  }
+  return value;
+}
+
 export function resolveVariant(extra: Record<string, unknown> | undefined): Variant {
   const environment = extra?.environment;
   if (!isEnvironment(environment)) {
@@ -61,6 +86,7 @@ export function resolveVariant(extra: Record<string, unknown> | undefined): Vari
     environment,
     features: { domainMonitoring: false },
     contentBaseUrl: resolveContentBaseUrl(extra?.contentBaseUrl, environment),
+    revenueCatApiKey: resolveRevenueCatApiKey(extra?.revenueCatApiKey, environment),
   };
 }
 
