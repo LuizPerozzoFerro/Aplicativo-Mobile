@@ -5,7 +5,8 @@
 // dias reprovados) chegam como chaves AAAA-MM-DD, como ficam no banco; o
 // início chega como o instante gravado em `user_compulsions.started_at`.
 
-import { addCalendarDays, calendarDaysBetween, fromDayKey, startOfDay } from './day';
+import { addCalendarDays, calendarDaysBetween, fromDayKey, startOfDay, toDayKey } from './day';
+import { countPausedDays, isPausedDay, type PausePeriod } from './pause';
 
 /**
  * Marcos de reserva, em dias (doc 01, 6.3): valem só se o catálogo não tiver a
@@ -30,12 +31,22 @@ export type StreakInput = {
   /** Abstinência: dias com recaída. Moderação: dias reprovados. */
   readonly eventDayKeys: readonly string[];
   readonly now: Date;
+  /** Períodos em que a streak ficou congelada (spec 05, 5.3); vazio sem pausa. */
+  readonly pauses?: readonly PausePeriod[];
 };
 
-/** Dias dos eventos até hoje, como início de dia local; ignora chaves inválidas e dias futuros. */
-function pastEventDays(eventDayKeys: readonly string[], now: Date): Date[] {
+/**
+ * Dias dos eventos até hoje, como início de dia local; ignora chaves
+ * inválidas, dias futuros e dias pausados (a pausa não quebra a streak).
+ */
+function pastEventDays(
+  eventDayKeys: readonly string[],
+  now: Date,
+  pauses: readonly PausePeriod[] = [],
+): Date[] {
   const today = startOfDay(now);
   return eventDayKeys
+    .filter((key) => !isPausedDay(key, pauses))
     .map(fromDayKey)
     .filter((day): day is Date => day !== null && day.getTime() <= today.getTime());
 }
@@ -54,13 +65,18 @@ function latest(days: readonly Date[]): Date | null {
  */
 export function getStreakBase(input: StreakInput): Date {
   const start = startOfDay(input.startedAt);
-  const lastEvent = latest(pastEventDays(input.eventDayKeys, input.now));
+  const lastEvent = latest(pastEventDays(input.eventDayKeys, input.now, input.pauses));
   return lastEvent !== null && lastEvent.getTime() > start.getTime() ? lastEvent : start;
 }
 
-/** Streak em dias de calendário. Nunca negativa (início no futuro dá 0). */
+/**
+ * Streak em dias de calendário, sem os dias pausados (congelada). Nunca
+ * negativa (início no futuro dá 0).
+ */
 export function getStreakDays(input: StreakInput): number {
-  return Math.max(0, calendarDaysBetween(getStreakBase(input), input.now));
+  const base = getStreakBase(input);
+  const paused = countPausedDays(toDayKey(base), toDayKey(input.now), input.pauses ?? []);
+  return Math.max(0, calendarDaysBetween(base, input.now) - paused);
 }
 
 /** Primeiro marco maior que a streak, ou null depois do último. */
@@ -88,4 +104,16 @@ export function getAbstinenceStart(startedOn: Date, daysAlreadyWithoutRelapse: n
     throw new RangeError('Número de dias sem recair fora do intervalo aceito');
   }
   return addCalendarDays(startedOn, -daysAlreadyWithoutRelapse);
+}
+
+/**
+ * A base para quem conta a streak só em dias de calendário (o nativo, spec 04,
+ * 4.3): a base andada pelos dias pausados até hoje, para hoje − base dar a
+ * streak congelada (spec 05, 5.3). `shifted`: a base foi andada; o recomeço
+ * dela já passou durante a pausa.
+ */
+export function getCalendarStreakBase(input: StreakInput): { base: Date; shifted: boolean } {
+  const base = getStreakBase(input);
+  const paused = countPausedDays(toDayKey(base), toDayKey(input.now), input.pauses ?? []);
+  return { base: addCalendarDays(base, paused), shifted: paused > 0 };
 }

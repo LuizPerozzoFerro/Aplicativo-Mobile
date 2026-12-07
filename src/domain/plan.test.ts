@@ -4,6 +4,8 @@ import {
   createTrial,
   FREE_MILESTONE_MAX_DAY,
   getMaxPreventivePerDay,
+  getPauseChanges,
+  getPlanEnd,
   getPlanAccess,
   getPlanState,
   getStatsWindowStart,
@@ -11,6 +13,7 @@ import {
   getTrialNoticeDays,
   isMilestoneLocked,
   isTrialActive,
+  needsPlanTransition,
   needsTrialOnOpen,
   shortenTrial,
   TRIAL_DURATION_MS,
@@ -176,5 +179,99 @@ describe('preventivas por dia (spec 05, 5.2; doc 01, 6.6)', () => {
   it('no gratuito, nenhuma', () => {
     expect(max('free', '2026-12-13')).toBe(0);
     expect(max('free', '2026-12-13', null)).toBe(0);
+  });
+});
+
+describe('fim do teste e da assinatura (spec 05, 5.3 e 5.4)', () => {
+  const trial = createTrial(new Date(2026, 11, 5, 18, 32));
+  const after = new Date(2026, 11, 13, 10, 0);
+  const inactive = { active: false, expiresAt: null };
+  const end = (
+    now: Date,
+    premium: { active: boolean; expiresAt: Date | null } = inactive,
+    premiumLastSeenAt: Date | null = null,
+  ) => getPlanEnd({ trial, premium, premiumLastSeenAt, now });
+
+  it('quando terminou: o fim do teste, no gratuito; a pausa começa no dia seguinte', () => {
+    expect(end(after)).toEqual({ endedAt: trial.endsAt, pauseStartDayKey: '2026-12-13' });
+    expect(end(new Date(2026, 11, 12))).toBeNull();
+  });
+
+  it('assinatura paga vencida depois do teste: o vencimento', () => {
+    const expiresAt = new Date(2027, 0, 12, 18, 32);
+    const lastSeen = new Date(2027, 0, 12, 9, 0);
+    expect(end(new Date(2027, 0, 20), { active: false, expiresAt }, lastSeen)).toEqual({
+      endedAt: expiresAt,
+      pauseStartDayKey: '2027-01-13',
+    });
+  });
+
+  it('assinou, usou meses e cancelou, sem data informada: nada congela de uma vez', () => {
+    // Visto como Premium pela última vez em 10/04; o app percebeu o fim em 20/04.
+    const lastSeen = new Date(2027, 3, 10, 8, 0);
+    expect(end(new Date(2027, 3, 20, 9, 0), inactive, lastSeen)).toEqual({
+      endedAt: lastSeen,
+      pauseStartDayKey: '2027-04-20',
+    });
+    // Percebido no mesmo dia da última vez como Premium: a pausa começa amanhã.
+    expect(end(new Date(2027, 3, 10, 22, 0), inactive, lastSeen)?.pauseStartDayKey).toBe(
+      '2027-04-11',
+    );
+  });
+
+  it('nunca antes do último dia visto como Premium, mesmo com um vencimento anterior', () => {
+    const lastSeen = new Date(2027, 3, 10, 8, 0);
+    const earlier = { active: false, expiresAt: new Date(2027, 2, 1) };
+    expect(end(new Date(2027, 3, 20, 9, 0), earlier, lastSeen)?.pauseStartDayKey).toBe(
+      '2027-04-20',
+    );
+  });
+
+  it('com o Premium ativo, nada terminou', () => {
+    expect(end(after, { active: true, expiresAt: null })).toBeNull();
+  });
+
+  it('transição: uma vez a cada fim', () => {
+    const endedAt = trial.endsAt;
+    expect(needsPlanTransition({ endedAt, seenAt: null })).toBe(true);
+    expect(needsPlanTransition({ endedAt, seenAt: after })).toBe(false);
+    // A assinatura que veio depois terminou: aparece de novo.
+    expect(needsPlanTransition({ endedAt: new Date(2027, 0, 12, 18, 32), seenAt: after })).toBe(
+      true,
+    );
+    expect(needsPlanTransition({ endedAt: null, seenAt: null })).toBe(false);
+  });
+
+  const compulsions = [
+    { id: 1, type: 'pornography', status: 'active' },
+    { id: 2, type: 'short_videos', status: 'active' },
+  ] as const;
+
+  it('no gratuito, vídeos curtos pausam a partir do dia seguinte ao fim', () => {
+    expect(getPauseChanges({ compulsions, state: 'free', end: end(after), now: after })).toEqual({
+      pause: [{ id: 2, startDayKey: '2026-12-13' }],
+      resume: [],
+    });
+  });
+
+  it('já pausada, nada muda; sem fim conhecido, nada pausa', () => {
+    const paused = [compulsions[0], { ...compulsions[1], status: 'paused' as const }];
+    expect(
+      getPauseChanges({ compulsions: paused, state: 'free', end: end(after), now: after }),
+    ).toEqual({ pause: [], resume: [] });
+    expect(getPauseChanges({ compulsions, state: 'free', end: null, now: after })).toEqual({
+      pause: [],
+      resume: [],
+    });
+  });
+
+  it('ao assinar, as pausadas voltam e hoje já conta', () => {
+    const paused = [compulsions[0], { ...compulsions[1], status: 'paused' as const }];
+    for (const state of ['premium', 'trial'] as const) {
+      expect(getPauseChanges({ compulsions: paused, state, end: null, now: after })).toEqual({
+        pause: [],
+        resume: [{ id: 2, endDayKey: '2026-12-13' }],
+      });
+    }
   });
 });

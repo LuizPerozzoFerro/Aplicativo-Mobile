@@ -60,7 +60,11 @@ export function CompulsionsScreen() {
             <Text variant="heading">{texts[type].title}</Text>
             <Text color="textMuted">{texts[type].description}</Text>
             <Text variant="bodyStrong">
-              {saved ? t('compulsions.active') : t('compulsions.inactive')}
+              {saved?.status === 'paused'
+                ? t('compulsions.paused')
+                : saved
+                  ? t('compulsions.active')
+                  : t('compulsions.inactive')}
             </Text>
             {saved ? (
               <View style={{ gap: theme.spacing.xs }}>

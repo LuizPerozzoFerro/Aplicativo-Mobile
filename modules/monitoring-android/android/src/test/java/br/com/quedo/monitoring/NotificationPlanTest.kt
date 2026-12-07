@@ -59,6 +59,7 @@ class NotificationPlanTest {
         )
       },
       plan,
+      trialNotices = json.optBoolean("trialNotices", false),
     )
   }
 
@@ -72,6 +73,8 @@ class NotificationPlanTest {
     NotificationPlan.Item.Restart -> "restart"
     is NotificationPlan.Item.Preventive -> "preventive:${item.minutes}"
     NotificationPlan.Item.Milestone -> "milestone"
+    NotificationPlan.Item.TrialWarning -> "trial_warning"
+    is NotificationPlan.Item.TrialEnded -> "trial_ended"
   }
 
   @Test
@@ -231,6 +234,48 @@ class NotificationPlanTest {
       listOf(NotificationPlan.SeenBreak(2, "2026-11-20", "abc")),
       NotificationPlan.State.fromJson(JSONObject(state.toJson().toString())).seenBreaks,
     )
+  }
+
+  /** Um estado gravado antes da Fase 6, passo 5 (sem os campos do teste) continua valendo; o fim avisado não zera no dia seguinte. */
+  @Test
+  fun trialStateSurvivesOldJsonAndDayChanges() {
+    val old = JSONObject(
+      """{"dayKey":"2026-12-11","checkInSent":false,"checkInAnswered":false,"restartSent":false,"restartWaiting":false,"proactiveSent":0,"preventiveSent":[],"nativeRestartDays":[],"protectionReasons":[]}""",
+    )
+    val state = NotificationPlan.State.fromJson(old)
+    assertFalse(state.trialWarningSent)
+    assertEquals(null, state.trialEndNotifiedFor)
+    state.trialWarningSent = true
+    state.trialWarningWaiting = true
+    state.trialEndNotifiedFor = 123L
+    val zone = ZONE
+    val roundTrip = NotificationPlan.State.fromJson(JSONObject(state.toJson().toString()))
+    assertTrue(roundTrip.trialWarningSent)
+    assertTrue(roundTrip.trialWarningWaiting)
+    assertTrue(NotificationPlan.enterDay(roundTrip, millis("2026-12-12T00:01", zone), zone))
+    assertFalse(roundTrip.trialWarningSent)
+    assertFalse(roundTrip.trialWarningWaiting)
+    assertEquals(123L, roundTrip.trialEndNotifiedFor)
+  }
+
+  /** As notificações do teste só ligam com os textos das duas (Fase 6, passo 5). */
+  @Test
+  fun trialNoticesComeFromTheConfigOnlyWithBothTexts() {
+    fun json(notifications: String) = JSONObject(
+      """
+      {
+        "compulsions": [], "checkInCompulsionId": null, "checkInMinutes": null, "restartDayKeys": [],
+        "preventive": { "weekdays": [0], "startMinutes": [], "emotions": [] },
+        "texts": { "notifications": $notifications }
+      }
+      """.trimIndent(),
+    )
+    val warning = """"trialWarning": { "title": "t", "text": "x" }"""
+    val ended = """"trialEnded": { "title": "t", "text": "y" }"""
+    assertTrue(NotificationPlan.configFrom(json("{ $warning, $ended }")).trialNotices)
+    assertFalse(NotificationPlan.configFrom(json("{ $warning }")).trialNotices)
+    assertFalse(NotificationPlan.configFrom(json("""{ $warning, "trialEnded": { "title": "t", "text": " " } }""")).trialNotices)
+    assertFalse(NotificationPlan.configFrom(json("{}")).trialNotices)
   }
 
   /** A configuração do JS só liga o marco com os textos dele (configuração da Fase 5). */

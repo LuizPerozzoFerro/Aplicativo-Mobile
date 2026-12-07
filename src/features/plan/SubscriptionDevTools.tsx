@@ -24,13 +24,16 @@ import { usePremium } from './usePremium';
 
 /** Quanto tempo o teste encurtado ainda dura (spec 05, 5.12: "termina em 2 minutos"). */
 const SHORT_TRIAL_MINUTES = 2;
+/** Teste terminando daqui a 24 h: hoje é a véspera, e o aviso sai às 9h ou já (spec 05, 5.2). */
+const TOMORROW_TRIAL_MINUTES = 24 * 60;
 
 // Ferramenta de teste da assinatura (spec 05, 5.12; passo 2), só na tela de
 // conferência do development: qual serviço está em uso, o estado do Premium
 // (sem dados pessoais), os planos e os preços, comprar e restaurar, e a troca
 // entre o Test Store e o serviço falso, e encurtar o teste de 7 dias (passo 4,
-// para conferir o fim do teste com o app fechado). As outras (forçar o plano,
-// disparar as notificações do teste) vêm no passo 8.
+// para conferir o fim do teste com o app fechado), e deixar o teste terminando
+// amanhã (passo 5, para o aviso da véspera). Disparar as notificações do teste
+// fica na seção de notificações; forçar o plano vem no passo 8.
 export function SubscriptionDevTools() {
   const { t } = useTranslation('dev');
   const subscription = getSubscription();
@@ -40,13 +43,13 @@ export function SubscriptionDevTools() {
   const [trial, setTrial] = useState(() => getRepositories().settings.getTrial());
   const [original, setOriginal] = useState(() => trialTestStore.read());
 
-  /** Guarda o original (só o primeiro) e troca pelo teste que termina em 2 minutos. */
-  const shorten = () => {
+  /** Guarda o original (só o primeiro) e troca pelo teste que termina daqui a `minutes`. */
+  const shorten = (minutes: number) => {
     const settings = getRepositories().settings;
     const current = settings.getTrial();
     if (current === null) return;
     if (trialTestStore.read() === null) trialTestStore.save(current);
-    settings.replaceTrial(shortenTrial(new Date(), SHORT_TRIAL_MINUTES));
+    settings.replaceTrial(shortenTrial(new Date(), minutes));
     setTrial(settings.getTrial());
     setOriginal(trialTestStore.read());
   };
@@ -198,7 +201,13 @@ export function SubscriptionDevTools() {
         label={t('subscription.shortenTrial')}
         variant="secondary"
         disabled={trial === null}
-        onPress={shorten}
+        onPress={() => shorten(SHORT_TRIAL_MINUTES)}
+      />
+      <Button
+        label={t('subscription.trialEndsTomorrow')}
+        variant="secondary"
+        disabled={trial === null}
+        onPress={() => shorten(TOMORROW_TRIAL_MINUTES)}
       />
       {original ? (
         <Button label={t('subscription.restoreTrial')} variant="secondary" onPress={restoreTrial} />

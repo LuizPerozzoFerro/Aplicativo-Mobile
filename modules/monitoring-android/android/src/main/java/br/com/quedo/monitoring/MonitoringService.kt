@@ -161,6 +161,11 @@ class MonitoringService : Service() {
     // propósito, sem "Proteção pausada" (a vigilância consulta o mesmo plano) e
     // sem voltar (START_STICKY não recria um serviço parado pelo stopSelf).
     if (!planAllowsMonitoring()) {
+      // A notificação de fim do teste sai agora, pelo próprio serviço que viu o
+      // fim (spec 05, 5.3). Com a economia de energia ligada, o alarme do fim
+      // fica retido até o app voltar à tela (visto no S22, 07/12/2026); o
+      // alarme continua valendo quando o serviço não está rodando.
+      runCatching { NotificationCenter.run(this) }
       stopSelf()
       return
     }

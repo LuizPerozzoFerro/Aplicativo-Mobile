@@ -32,10 +32,12 @@ function historyOf(
     startedAt: compulsion.startedAt,
     eventDayKeys: getBreakDayKeys(repositories, compulsion),
     now,
+    // Dias pausados não contam (spec 05, 5.3).
+    pauses: repositories.compulsions.listPauses(compulsion.id),
   };
 }
 
-/** Compulsões que alcançam marcos: só as ativas (pausada, na Fase 6, não alcança). */
+/** Compulsões que alcançam marcos: só as ativas (a pausada fica congelada, spec 05, 5.3). */
 function activeCompulsions(repositories: Repositories): UserCompulsion[] {
   return repositories.compulsions.list().filter((compulsion) => compulsion.status === 'active');
 }
@@ -134,6 +136,8 @@ export function loadCelebrations(
 
 export type CompulsionProgress = {
   readonly compulsion: UserCompulsion;
+  /** Pausada (spec 05, 5.3): a aba mostra "Pausada", com a streak congelada. */
+  readonly paused: boolean;
   readonly streakDays: number;
   /** Próximo marco em dias, ou null depois do último. */
   readonly nextMilestone: number | null;
@@ -142,13 +146,13 @@ export type CompulsionProgress = {
   readonly timeline: readonly (TimelineItem & { readonly milestone: CatalogMilestone | null })[];
 };
 
-/** O que a aba Progresso mostra de cada compulsão ativa, na ordem do Início. */
+/** O que a aba Progresso mostra de cada compulsão (ativa ou pausada), na ordem do Início. */
 export function loadProgress(
   repositories: Repositories,
   catalog: Catalog,
   now: Date,
 ): CompulsionProgress[] {
-  return activeCompulsions(repositories).map((compulsion) => {
+  return repositories.compulsions.list().map((compulsion) => {
     const milestoneDays = getMilestoneDays(catalog, compulsion.type);
     const streakDays = getStreakDays(historyOf(repositories, compulsion, now));
     const timeline = getMilestoneTimeline({
@@ -158,6 +162,7 @@ export function loadProgress(
     });
     return {
       compulsion,
+      paused: compulsion.status === 'paused',
       streakDays,
       nextMilestone: getNextMilestone(streakDays, milestoneDays),
       hasContent: (catalog.compulsions[compulsion.type]?.milestones.length ?? 0) > 0,

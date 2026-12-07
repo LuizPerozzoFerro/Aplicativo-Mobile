@@ -6,6 +6,13 @@
     "daysLeft_other": "Teste do Premium: {{count}} dias",
     "hint": "Abre a sua assinatura"
   },
+  "paused": {
+    "status": "Pausada",
+    "days_zero": "Nenhum dia guardado",
+    "days_one": "{{count}} dia guardado",
+    "days_other": "{{count}} dias guardados",
+    "body": "O acompanhamento dos vídeos curtos faz parte do Premium. A sua sequência fica guardada e continua de onde parou quando você assinar."
+  },
   "protection": {
     "title": "Proteção pausada",
     "notifications": "Os lembretes e avisos não estão chegando.",

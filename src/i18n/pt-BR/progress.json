@@ -8,6 +8,10 @@
   "remaining_one": "Falta {{count}} dia",
   "remaining_other": "Faltam {{count}} dias",
   "allDone": "Você já passou por todos os marcos.",
+  "paused": {
+    "status": "Pausada",
+    "body": "A contagem fica guardada e continua de onde parou quando você assinar."
+  },
   "timeline": "Marcos",
   "status": {
     "reached": "Alcançado",

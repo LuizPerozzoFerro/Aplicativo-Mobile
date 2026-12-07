@@ -161,6 +161,22 @@ object NotificationCenter {
             Notifier.sendMilestone(context, configJson)
             recordSent(context, "milestone")
           }
+
+          // Aviso da véspera do fim do teste: como o recomeço (spec 05, 5.2).
+          NotificationPlan.Item.TrialWarning -> {
+            if (canWaitForUnlock(context) && !inUse(context)) {
+              state.trialWarningWaiting = true
+              continue
+            }
+            Notifier.sendTrial(context, configJson, "trialWarning")
+            recordSent(context, "trial_warning")
+          }
+
+          // Fim do teste: na hora (spec 05, 5.3). O serviço para logo depois.
+          is NotificationPlan.Item.TrialEnded -> {
+            Notifier.sendTrial(context, configJson, "trialEnded")
+            recordSent(context, "trial_ended")
+          }
         }
         NotificationPlan.markSent(state, item)
       }
@@ -179,7 +195,7 @@ object NotificationCenter {
   @Synchronized
   fun onServiceCheck(context: Context) {
     val state = load(context)
-    if ((state.restartWaiting || state.milestoneWaiting) && inUse(context)) run(context)
+    if ((state.restartWaiting || state.milestoneWaiting || state.trialWarningWaiting) && inUse(context)) run(context)
     Notifier.revealHeld(context)
   }
 
@@ -302,6 +318,8 @@ object NotificationCenter {
       "preventive" -> Notifier.sendPreventive(context, config, preventiveBody(config, now.toInt().mod(1440), now))
       "restart" -> Notifier.sendRestart(context, config)
       "milestone" -> Notifier.sendMilestone(context, config)
+      "trial_warning" -> Notifier.sendTrial(context, config, "trialWarning")
+      "trial_ended" -> Notifier.sendTrial(context, config, "trialEnded")
       "protection_paused" -> Notifier.sendProtectionPaused(context, config)
     }
   }

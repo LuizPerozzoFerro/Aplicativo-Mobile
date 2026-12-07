@@ -7,7 +7,7 @@ import { getMilestoneDays, getStreakSegments } from '@/domain/milestones';
 import { getPreventiveStartMinutes, RISK_APP_DAILY_LIMIT_MINUTES } from '@/domain/monitoring';
 import { FREE_MILESTONE_MAX_DAY, getPlanAccess, getPlanState } from '@/domain/plan';
 import { getRestartDayKeys, type RestartInput } from '@/domain/restart';
-import { getStreakBase } from '@/domain/streak';
+import { getCalendarStreakBase } from '@/domain/streak';
 import { parseTimeRange, type TimeRange } from '@/domain/timeRange';
 import { WEEKDAYS, isEmotion, isWeekday, type Emotion, type Weekday } from '@/domain/triggers';
 import {
@@ -38,7 +38,15 @@ function compulsionConfig(
   const lastCheckIn = abstinence
     ? repositories.checkIns.listByCompulsion(compulsion.id).at(-1)
     : undefined;
-  const history = { startedAt: compulsion.startedAt, eventDayKeys, now };
+  const history = {
+    startedAt: compulsion.startedAt,
+    eventDayKeys,
+    now,
+    pauses: repositories.compulsions.listPauses(compulsion.id),
+  };
+  // O nativo conta só dias de calendário: depois de uma pausa, a base vai andada
+  // pelos dias pausados, e o recomeço dela já passou (spec 05, 5.3).
+  const nativeBase = getCalendarStreakBase(history);
   const initialDays = compulsion.initialStreakDays ?? 0;
   const celebrated = repositories.milestoneReaches
     .listByCompulsion(compulsion.id)
@@ -48,10 +56,11 @@ function compulsionConfig(
   return {
     id: compulsion.id,
     type: compulsion.type,
-    streakBaseDayKey: toDayKey(getStreakBase(history)),
+    streakBaseDayKey: toDayKey(nativeBase.base),
     checkInAnsweredDayKey: lastCheckIn?.dayKey ?? null,
     // Notificação de marco no nativo (spec 04, 4.3, 5.5 e 5.10).
-    streakBaseIsBreak: getStreakSegments(history).at(-1)?.baseIsBreak ?? false,
+    streakBaseIsBreak:
+      !nativeBase.shifted && (getStreakSegments(history).at(-1)?.baseIsBreak ?? false),
     milestoneDays: [...getMilestoneDays(catalog, compulsion.type)],
     milestoneQuietUntilDayKey:
       initialDays > 0

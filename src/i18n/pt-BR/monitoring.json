@@ -78,6 +78,14 @@
       "title": "Um novo marco",
       "text": "Você chegou a um novo marco. Toque para ver o seu progresso."
     },
+    "trialWarning": {
+      "title": "Período de teste",
+      "text": "Seu período de teste termina amanhã."
+    },
+    "trialEnded": {
+      "title": "Período de teste",
+      "text": "Seu período de teste terminou. Toque para ver o que muda."
+    },
     "protectionPaused": {
       "title": "Quedo",
       "text": "Sua proteção está pausada. Toque para ver o que fazer."

@@ -14,9 +14,10 @@ do protótipo continua em `prototype/NOTAS.md`.
   `setIntent` no plugin do `singleTop` e decidiu manter o Block Store (06/12). Pendentes para
   o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
 - **Passo 3** integrado (PR #57), aprovado no S22 pelo responsável (06/12).
-- **Passo 4 (plano gratuito aplicado)** pronto para revisão na branch `fase6/plano-gratuito`.
-  Seção "Fase 6 · Passo 4". Ajuste da revisão: os textos vazios das estatísticas no
-  gratuito falam da janela.
+- **Passo 4** integrado (PR #58). Seção "Fase 6 · Passo 4".
+- **Passo 5 (fim do teste)** em andamento na branch `fase6/fim-do-teste` (commit e push em
+  07/12, sem PR). Blocos A e B feitos em parte no S22 (07/12). **Próximo passo e estado do
+  aparelho:** seção "Fase 6 · Passo 5", subseção "Onde parou no S22".
 
 **Fase 5 (histórico):**
 
@@ -379,6 +380,206 @@ atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src
 14. **Período de carência ligado** em cada plano básico (decisão do responsável).
 15. A `react-native-purchases` traz `com.android.vending.BILLING`: entra na lista de
     permitidas do `check:manifest` no passo 2 (S14).
+
+## Fase 6 · Passo 5 · Fim do teste (06/12/2026)
+
+Branch `fase6/fim-do-teste`. Spec 05, 5.2 (aviso da véspera), 5.3 (fim, transição, pausa,
+"ativar conteúdo adulto"), 5.4 (retomar ao assinar), 5.10 (`compulsion_pauses`) e 5.12
+(ferramentas).
+
+### O que entrou
+
+- **Migração 0012** (`compulsion_pauses`): id, compulsão (cascata), primeiro dia pausado,
+  dia em que volta a contar (exclusivo; nulo na pausa em andamento), criação. Índice único
+  parcial: no máximo uma pausa aberta por compulsão. O estado atual continua em
+  `user_compulsions.status`. A mesma migração acrescenta
+  `settings.premium_last_seen_at`: a última vez em que o app viu o Premium, gravada no
+  máximo uma vez por dia (interpretação 1).
+- **Domínio** (`src/domain/pause.ts`, `streak.ts`, `milestones.ts`, `statistics.ts`,
+  `plan.ts`): a streak congela (não cresce nem quebra), os marcos chegam N dias contados
+  depois da base, e as estatísticas não contam os dias pausados como aprovados nem
+  reprovados. `getPlanEndedAt`, `needsPlanTransition` e `getPauseChanges`.
+- **Ao abrir** (`src/features/plan/planOnOpen.ts`): roda na conferência das abas
+  (`useMilestoneCelebrations`), antes dos marcos. Pausa no gratuito, retoma no teste e no
+  Premium e abre `/transition` uma vez a cada fim; a celebração fica para a volta às abas.
+  A conferência também acorda no instante do fim do teste se o app estiver aberto.
+- **Telas:** tela de transição; card "Pausada" no Início, com os dias guardados e "Ver os
+  planos"; "Pausada" no Progresso, nas Estatísticas e em Perfil → O que você quer mudar.
+- **"Ativar conteúdo adulto"** (só aparece na transição de quem não tinha conteúdo adulto):
+  abre a tela de adicionar do Perfil. No gratuito, ela fica sem os apps de risco, só com
+  "há quantos dias" e o check-in, e ganha atalhos opcionais para a motivação e os
+  gatilhos.
+- **RevenueCat:** uma assinatura terminada devolve o vencimento passado
+  (`entitlements.all`), que marca o fim.
+- **Nativo:** `TrialWarning` (na véspera do fim, às 9h ou no primeiro desbloqueio depois, como
+  o recomeço) e `TrialEnded` (no instante do fim, uma vez por `trialEndsAt`, até 24 h depois).
+  Os dois contam no limite de 6. Os textos vão em `texts.notifications.trialWarning` e
+  `trialEnded`; sem eles (uma configuração anterior), nada sai. Os eventos
+  `notification_sent` saem com `trial_warning` e `trial_ended`.
+- **Ferramentas (development):** "Encurtar o teste: termina amanhã, nesta hora" (hoje vira
+  a véspera) e "Disparar aviso do fim do teste" e "Disparar fim do teste" na seção de
+  notificações.
+- **O fim do teste sai pelo serviço** (correção de 07/12, achada no bloco B). O serviço
+  de monitoramento é quem percebe o fim e para; agora ele chama `NotificationCenter.run`
+  antes do `stopSelf` (`MonitoringService.checkOnce`), e a notificação de fim sai na
+  hora. O alarme do fim continua como reserva, para quando o serviço não está rodando
+  (por exemplo, sem o acesso ao uso): sai em até 10 min ou, se o sistema o retiver, no
+  próximo despertar do app, dentro da janela de 24 h.
+
+### Interpretações (para o planejamento conferir)
+
+1. **Quando o plano terminou:** o fim mais recente entre o do teste e o vencimento informado
+   pelo RevenueCat. A pausa começa no dia seguinte a esse fim.
+   **Assinatura paga sem data** (decisão do responsável, 07/12/2026). O serviço pode não
+   informar o vencimento (o serviço falso não informa) ou informar um anterior à última vez
+   em que o app viu o Premium. Nesses casos, a pausa começa no dia seguinte ao último dia
+   visto como Premium ou no dia em que o app percebeu o fim, o que vier depois. Antes, valia
+   o fim do teste, e isso congelaria de uma vez meses de dias que já contaram. Em nenhum
+   caso a pausa começa antes do dia seguinte ao último dia visto como Premium.
+2. **Só pausa com uma resposta do serviço de assinatura, e qualquer resposta conta**: a
+   da hora, a guardada no aparelho pelo RevenueCat e a de antes de uma consulta que falhou
+   (`stale`). Só "nunca respondeu neste processo" não pausa. Assim, um assinante sem
+   internet e sem nada guardado não parece gratuito. Retomar vale sempre.
+   O código do SDK do RevenueCat (`CacheFetchPolicy.kt`, `purchases-android`, lido em
+   07/12/2026) diz que o padrão é `CACHED_OR_FETCHED`, que devolve o cache "even if
+   stale" e busca o atual em segundo plano. Sem internet, `getCustomerInfo` responde do
+   cache. A primeira versão deste passo não contava a resposta `stale`; mudou em
+   07/12/2026 a pedido do responsável.
+3. **Transição "uma vez a cada fim":** aparece se `plan_transition_seen_at` for anterior ao
+   último fim. Conta como vista ao abrir, então voltar pelo sistema também vale.
+4. **Contagem congelada:** a streak mostra os dias terminados desde a base, menos os
+   pausados (de `[base, hoje)`). Hoje não entra: ainda não terminou. Assim, o dia do fim
+   entra já no primeiro dia pausado. Exemplo: o teste termina em 12/12 com 11 dias, e a
+   pausa mostra 12 dias até assinar. Ao assinar, hoje já conta.
+5. **Nativo depois da pausa:** recebe uma "base de calendário" andada pelos dias pausados.
+   Assim, hoje − base dá a streak congelada, sem mudar as regras do nativo.
+6. **Notificação de fim:** sai no instante do fim, pelo serviço de monitoramento que
+   percebe o fim e para (correção de 07/12). O alarme do fim fica como reserva, e o app
+   também pode enviá-la ao religar, até 24 h depois. Passado isso, a tela de transição
+   basta.
+7. **"Ativar conteúdo adulto":** motivação e gatilhos são do app inteiro, não de cada
+   compulsão, e já existem desde o onboarding. Por isso entram como atalhos opcionais na
+   tela de adicionar, e não como etapas novas.
+
+### Economia de energia segura o alarme (S22, 07/12/2026)
+
+Com a economia de energia ligada (`settings get global low_power` = 1; `dumpsys alarm`:
+"Force all apps standby: true"), o Android segura os alarmes dos apps em segundo plano até
+o app voltar à tela ou a economia ser desligada. No `dumpsys alarm`, o alarme do fim
+aparecia com `policyWhenElapsed: ... battery_saver=+364d` (adiado indefinidamente),
+assim como o de outros apps (WhatsApp). O serviço em primeiro plano continua rodando e
+parou na hora, mas a notificação de fim dependia só do alarme e não saiu em 12 min. Daí a
+correção acima. A economia de energia é configuração do responsável: não foi mudada.
+Também afeta o check-in, o recomeço e as preventivas com o serviço parado, que dependem
+do alarme. Isso não é novo e fica para a avaliação de confiabilidade.
+
+### No S22 (07/12/2026, development pelo Metro; economia de energia ligada)
+
+Antes: o banco tinha 12 migrações e nenhuma `compulsion_pauses`, ou seja, a 0012 antiga
+nunca rodou. A 0012 regerada (com `premium_last_seen_at`) aplicou: 13 migrações, a
+tabela, o índice e a coluna.
+
+**Bloco A · aviso da véspera (completo):**
+
+| Conferência | Resultado |
+|---|---|
+| "Termina amanhã, nesta hora" às 11:42; já passava das 9h | ✅ aviso na hora: notificação 1014, "Período de teste" / "Seu período de teste termina amanhã." |
+| Conta no limite de 6 | ✅ `proactiveSent: 1`, `trialWarningSent: true` |
+| Evento | ✅ `notification_sent`, `kind: trial_warning` |
+| "Disparar fim do teste" e "Disparar aviso do fim do teste" | ✅ notificações 1015 e 1014 |
+| No máximo 3 preventivas | ⚠️ não visível: o app não tem horários de preventiva configurados. Coberto pelos vetores do JUnit |
+
+**Preparação do bloco B (aprovada pelo responsável):**
+- Vídeos curtos e redes sociais adicionados pelo Perfil, ainda no teste: Instagram, Kwai,
+  TikTok e YouTube, com limite de 60 min.
+- "Simular uma streak" nos vídeos curtos com **6 dias**. A ferramenta só oferece 1, 3, 6,
+  7, 14 ou 30; 5 não existe, então foi usado o mais próximo, abaixo do marco de 7.
+  Simulação ativa desde 07/12/2026, 11:49.
+
+**Bloco B · fim com o app fechado (em parte):**
+
+| Conferência | Resultado |
+|---|---|
+| Fim às 11:52:43 com o app em segundo plano e a tela apagada: serviço | ✅ parou; sem "Proteção pausada" |
+| Notificação de fim (primeira versão) | ❌ não saiu em 12 min: alarme retido pela economia de energia. Corrigido (acima); saiu às 12:07:29, ao reinstalar o build, pela janela de 24 h |
+| Tela de transição ao abrir | ✅ todos os textos; "Ver os planos" e "Continuar no gratuito"; sem "Ativar conteúdo adulto" (tem conteúdo adulto) |
+| Pausa no banco (cópia só de leitura) | ✅ vídeos curtos `paused`, pausa a partir de 2026-12-08 (o dia do fim conta) |
+| Início | ✅ card "Pausada", "6 dias guardados", "Ver os planos" |
+| Progresso e Estatísticas | ✅ "Pausada" com 6 dias; "Pausada: a contagem fica guardada…" |
+| Nativo no gratuito | ✅ serviço parado, sem a notificação permanente, só conteúdo adulto na configuração |
+| Voltar ao teste ("termina em 2 minutos", 12:12:38) | ✅ vídeos curtos voltaram ativos, com 6 dias; serviço ligado |
+| **Correção:** fim às 12:14:38, app em segundo plano, tela apagada, economia ligada | ✅ notificação de fim às 12:14:43,8, enviada pelo serviço; evento `trial_ended`; serviço parado; sem "Proteção pausada" |
+
+Observações:
+- Tocar na notificação no app de desenvolvimento abre uma tela branca, porque não
+  reconecta ao Metro. Foi preciso abrir pelo endereço do Metro. No app publicado, abre
+  normalmente.
+- `premium_last_seen_at` ficou em 07/12, 11:40:52. Na primeira abertura, o RevenueCat
+  respondeu do cache velho de um Premium do Test Store (passo 4) ainda ativo; depois
+  atualizou para inativo. É o `CACHED_OR_FETCHED` funcionando como documentado. Com a
+  regra nova, a pausa continua começando em 08/12.
+- "Não cresce nem zera durante a pausa" precisa de dias de calendário. No S22 só deu para
+  ver que fica em 6 no mesmo dia; a regra está coberta pelos testes do domínio e de
+  rotas.
+
+### Onde parou no S22 (07/12/2026, 12:15)
+
+Estado do aparelho:
+- Teste **encerrado às 12:14:38**, pela segunda vez: "Encurtar o teste: termina em 2
+  minutos". O teste original continua guardado pela ferramenta.
+- O app está no gratuito. Os vídeos curtos devem estar pausados a partir de 2026-12-08,
+  mas a pausa só é aplicada quando o app abrir. A transição deste segundo fim ainda não
+  foi vista. A notificação de fim (1015) está na barra.
+- **Vídeos curtos e redes sociais** foram adicionados pelo Perfil, com a **simulação de
+  streak de 6 dias** aplicada.
+- O app de desenvolvimento tem o build com a correção do serviço (instalado às 12:07).
+- O Metro está parado: refazer `adb reverse tcp:8081 tcp:8081` ao religar.
+- A economia de energia continua ligada (configuração do responsável).
+
+Próximo passo, exatamente nesta ordem:
+1. Iniciar o Metro, `adb reverse tcp:8081 tcp:8081` e abrir o app pelo endereço do Metro
+   (não pela notificação). Conferir que a **tela de transição aparece de novo** (é um fim
+   novo) e que a pausa dos vídeos curtos começa em 2026-12-08.
+2. **Bloco C · assinar e retomar:** assinar pelo Test Store (teste, sem pagamento real).
+   Os vídeos curtos voltam no mesmo dia e o serviço religa. Conferir a pausa fechada numa
+   cópia do banco (só leitura).
+3. **Bloco E · desfazer**, nesta ordem:
+   1. cancelar o Premium de teste (Test Store);
+   2. "Desfazer a simulação" (Perfil → Monitoramento (base) → Simular uma streak);
+   3. "Remover" os vídeos curtos (Perfil → O que você quer mudar);
+   4. "Voltar ao teste original" (Monitoramento (base) → Assinatura);
+   5. conferir que o app voltou a ter **só conteúdo adulto**, com a sequência (6 dias em
+      07/12) e o histórico de antes.
+4. Abrir o PR do passo 5 com o resultado dos blocos, a lista de textos novos e as 7
+   interpretações na descrição.
+
+### Pendência
+
+- **"Ativar conteúdo adulto" no aparelho** (bloco D): fica fora do S22, porque exigiria
+  remover o conteúdo adulto do app de desenvolvimento e apagar o histórico dele. Será feito
+  no **emulador, no passo 8, com uma instalação limpa** (decisão do responsável,
+  07/12/2026). Até lá, o teste de rotas `trialEnd.test.tsx` cobre o fluxo.
+
+### Correção durante o passo
+
+O teste de rotas do card "Pausada" achou um erro de um dia. A primeira versão contava os
+dias pausados em `(base, hoje]`, e a streak congelava um dia abaixo: o dia do fim só
+entrava ao assinar. Agora a contagem usa o mesmo intervalo dos dias terminados,
+`[base, hoje)`. Os testes do domínio tinham registrado o valor errado e foram corrigidos.
+
+### Testes
+
+- Jest: 83 suítes, 1.363 testes. Novos: `pause.test`, `planOnOpen.test`, `trialEnd.test`
+  (rotas reais), o vencimento passado no RevenueCat, o repositório das pausas e as
+  ferramentas. Testes antigos que esperavam a compulsão pausada escondida foram ajustados à
+  spec 05, 5.3.
+- JUnit: 10 testes no `NotificationPlanTest`, com 8 cenários novos nos vetores
+  `notification-schedule.json`: a véspera com 3 preventivas e o check-in, o acordar
+  atrasado, o dia do fim, o religar até 24 h, mais de 24 h, o Premium, a configuração sem
+  textos e fora da véspera. Mais os testes do estado antigo e dos textos.
+- Mutações, uma por vez e desfeitas: no Kotlin, sem a marca de fim avisado e com o aviso no
+  dia do fim, as duas pegas. No JS, sem a guarda do Premium desconhecido, a contagem com
+  `>` e a transição sem marcar como vista, as três pegas.
 
 ## Fase 6 · Passo 4 · Plano gratuito aplicado (06/12/2026)
 

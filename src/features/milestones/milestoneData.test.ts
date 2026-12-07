@@ -203,7 +203,7 @@ describe('aba Progresso', () => {
     expect(progress?.timeline[0]?.milestone).toBeNull();
   });
 
-  it('só as compulsões ativas, na ordem do Início', () => {
+  it('ativas e pausadas, na ordem do Início; a pausada vem marcada (spec 05, 5.3)', () => {
     addVideos(4);
     const adult = addAdult(1);
     expect(loadProgress(repositories, CATALOG, NOW).map((item) => item.compulsion.type)).toEqual([
@@ -211,7 +211,12 @@ describe('aba Progresso', () => {
       'pornography',
     ]);
     repositories.compulsions.setStatus(adult.id, 'paused');
-    expect(loadProgress(repositories, CATALOG, NOW)).toHaveLength(1);
+    expect(
+      loadProgress(repositories, CATALOG, NOW).map((item) => [item.compulsion.type, item.paused]),
+    ).toEqual([
+      ['short_videos', false],
+      ['pornography', true],
+    ]);
   });
 });
 

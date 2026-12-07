@@ -91,6 +91,11 @@ type Props = {
   /** Pergunta do início da streak: no onboarding e ao adicionar pelo Perfil. */
   showStart?: boolean;
   showHeading?: boolean;
+  /**
+   * Apps de risco: fora do gratuito, que não tem monitoramento (spec 05, 5.3,
+   * "ativar conteúdo adulto").
+   */
+  showRiskApps?: boolean;
 };
 
 /**
@@ -104,6 +109,7 @@ export function AbstinenceFields({
   apps,
   showStart = true,
   showHeading = true,
+  showRiskApps = true,
 }: Props) {
   const { t } = useTranslation('onboarding');
   const theme = useTheme();
@@ -142,6 +148,17 @@ export function AbstinenceFields({
           ) : null}
         </>
       ) : null}
+      {showRiskApps ? <RiskAppsFields value={value} onChange={onChange} apps={apps} /> : null}
+    </View>
+  );
+}
+
+/** Apps de risco, cada um com a pergunta sobre consumir o conteúdo nele. */
+function RiskAppsFields({ value, onChange, apps }: Pick<Props, 'value' | 'onChange' | 'apps'>) {
+  const { t } = useTranslation('onboarding');
+  const theme = useTheme();
+  return (
+    <>
       <Text variant="bodyStrong">{t('setup.adult.riskApps')}</Text>
       <Text color="textMuted">{t('setup.adult.riskAppsHint')}</Text>
       <AppChooser
@@ -185,7 +202,7 @@ export function AbstinenceFields({
           </View>
         );
       })}
-    </View>
+    </>
   );
 }
 

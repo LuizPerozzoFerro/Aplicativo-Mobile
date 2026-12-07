@@ -104,7 +104,9 @@ export type QuedoMonitoringNativeModule = {
       | 'preventive'
       | 'restart'
       | 'milestone'
-      | 'protection_paused',
+      | 'protection_paused'
+      | 'trial_warning'
+      | 'trial_ended',
   ): void;
   /** Esquece as telas e reprovações de hoje e zera o uso visto pelas regras. Só em build depurável. */
   debugResetToday(): void;

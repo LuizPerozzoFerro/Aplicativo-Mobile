@@ -122,6 +122,12 @@ export const settings = sqliteTable(
     trialEndsAt: integer('trial_ends_at', { mode: 'timestamp_ms' }),
     /** Quando a tela de transição do fim do teste (ou da assinatura) foi vista (spec 05, 5.3). */
     planTransitionSeenAt: integer('plan_transition_seen_at', { mode: 'timestamp_ms' }),
+    /**
+     * Última vez (no máximo uma gravação por dia) em que o app viu o plano como
+     * Premium (spec 05, 5.3): a pausa nunca começa antes do dia seguinte a ela.
+     * Migração 0012.
+     */
+    premiumLastSeenAt: integer('premium_last_seen_at', { mode: 'timestamp_ms' }),
   },
   () => [
     // A tabela é recriada na 002: o CHECK da 001 passa a citar a coluna sem a tabela.
@@ -518,6 +524,41 @@ export const monitoringAlerts = sqliteTable(
     check(
       'monitoring_alerts_app_valid',
       sql`(${column('kind')} = 'limit' and ${column('app_package')} is null) or (${column('kind')} = 'risk_app' and ${column('app_package')} is not null)`,
+    ),
+  ],
+);
+
+// Migração 0012 (spec 05, 5.10; uma migração por passo): só a tabela nova.
+
+/**
+ * Períodos de pausa de uma compulsão (spec 05, 5.3): no gratuito, vídeos
+ * curtos ficam pausados e a streak congela. O estado atual continua em
+ * `user_compulsions.status`; aqui ficam os períodos, para a streak, os marcos
+ * e as estatísticas pularem os dias pausados. Uma só pausa aberta por
+ * compulsão.
+ */
+export const compulsionPauses = sqliteTable(
+  'compulsion_pauses',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    compulsionId: integer('compulsion_id')
+      .notNull()
+      .references(() => userCompulsions.id, { onDelete: 'cascade' }),
+    /** Primeiro dia pausado (AAAA-MM-DD): o seguinte ao fim do teste ou da assinatura. */
+    startDayKey: text('start_day_key').notNull(),
+    /** Dia em que volta a contar (AAAA-MM-DD, exclusivo); nulo na pausa em andamento. */
+    endDayKey: text('end_day_key'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    // Uma pausa em andamento por compulsão.
+    uniqueIndex('compulsion_pauses_open_unique')
+      .on(table.compulsionId)
+      .where(sql`${column('end_day_key')} is null`),
+    check('compulsion_pauses_start_valid', isDayKey('start_day_key')),
+    check(
+      'compulsion_pauses_end_valid',
+      sql`${column('end_day_key')} is null or ${isDayKey('end_day_key')}`,
     ),
   ],
 );

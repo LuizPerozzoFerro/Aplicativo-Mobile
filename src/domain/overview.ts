@@ -9,6 +9,7 @@ import {
   type CheckInAnswer,
   type RelapseDay,
 } from './checkIn';
+import type { PausePeriod } from './pause';
 import { getNextMilestone, getStreakDays } from './streak';
 
 export type StreakOverview = {
@@ -47,8 +48,9 @@ function streakOverview(
   eventDayKeys: readonly string[],
   milestoneDays: readonly number[],
   now: Date,
+  pauses: readonly PausePeriod[] = [],
 ) {
-  const streakDays = getStreakDays({ startedAt, eventDayKeys, now });
+  const streakDays = getStreakDays({ startedAt, eventDayKeys, now, pauses });
   return { streakDays, nextMilestone: getNextMilestone(streakDays, milestoneDays) };
 }
 
@@ -90,10 +92,18 @@ export type ModerationOverviewInput = {
   /** Dias dos marcos da compulsão, do catálogo (`getMilestoneDays`). */
   readonly milestoneDays: readonly number[];
   readonly now: Date;
+  /** Períodos de pausa (spec 05, 5.3): a streak fica congelada neles. */
+  readonly pauses?: readonly PausePeriod[];
 };
 
 export function getModerationOverview(input: ModerationOverviewInput): StreakOverview {
-  return streakOverview(input.startedAt, input.failedDayKeys, input.milestoneDays, input.now);
+  return streakOverview(
+    input.startedAt,
+    input.failedDayKeys,
+    input.milestoneDays,
+    input.now,
+    input.pauses,
+  );
 }
 
 const MS_PER_MINUTE = 60 * 1000;

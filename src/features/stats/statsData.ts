@@ -113,6 +113,8 @@ function streaksOf(repositories: Repositories, compulsion: UserCompulsion, now: 
     startedAt: compulsion.startedAt,
     eventDayKeys: getBreakDayKeys(repositories, compulsion),
     now,
+    // Dias pausados não contam (spec 05, 5.3).
+    pauses: repositories.compulsions.listPauses(compulsion.id),
   });
 }
 
@@ -182,6 +184,7 @@ function moderationStats(
       startedAt: compulsion.startedAt,
       failedDayKeys: repositories.dayStates.listFailedDayKeys(compulsion.id),
       now,
+      pauses: repositories.compulsions.listPauses(compulsion.id),
     }),
     streaks: streaksOf(repositories, compulsion, now),
   };
@@ -239,9 +242,9 @@ export function loadStats(
   appFilter: string | null = null,
   windowStart: string | null = null,
 ): Stats {
+  // Ativas e pausadas: a pausada aparece como "Pausada" (spec 05, 5.3).
   const compulsions = repositories.compulsions
     .list()
-    .filter((compulsion) => compulsion.status === 'active')
     .map((compulsion) =>
       getCompulsionDefinition(compulsion.type).mechanic === 'moderation'
         ? moderationStats(repositories, compulsion, now, appFilter)
