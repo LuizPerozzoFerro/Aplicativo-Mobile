@@ -58,7 +58,8 @@ export function TransitionScreen() {
         <Text variant="heading">{t('transition.keeps.title')}</Text>
         {compulsions.adult ? <Item>{t('transition.keeps.adult')}</Item> : null}
         <Item>{t('transition.keeps.emergency')}</Item>
-        <Item>{t('transition.keeps.milestones')}</Item>
+        {/* Só com conteúdo adulto: os vídeos curtos ficam pausados, sem outra contagem. */}
+        {compulsions.adult ? <Item>{t('transition.keeps.milestones')}</Item> : null}
         <Item>{t('transition.keeps.history')}</Item>
       </Card>
       <Card>

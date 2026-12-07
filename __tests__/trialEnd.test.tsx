@@ -86,7 +86,8 @@ describe('tela de transição (spec 05, 5.3)', () => {
     expect(screen.getByText('Agora você está no plano gratuito')).toBeOnTheScreen();
     expect(screen.getByText(/a notificação permanente do Quedo sumiu/)).toBeOnTheScreen();
     expect(screen.getByText(/Os vídeos curtos ficam pausados/)).toBeOnTheScreen();
-    // Tinha conteúdo adulto: nada de "ativar".
+    // Tinha conteúdo adulto: os marcos até 7 dias continuam, e nada de "ativar".
+    expect(screen.getByText('Os marcos e vídeos até 7 dias')).toBeOnTheScreen();
     expect(screen.queryByTestId('transition-activate-adult')).toBeNull();
     expect(mockRepositories.compulsions.listPauses(videos)).toEqual([
       { startDayKey: toDayKey(addCalendarDays(new Date(), -2)), endDayKey: null },
@@ -155,6 +156,9 @@ describe('quem só tinha vídeos curtos: ativar conteúdo adulto (spec 05, 5.3)'
 
     expect(await screen.findByTestId('transition-screen')).toBeOnTheScreen();
     expect(screen.getByText(/você pode acompanhar o conteúdo adulto/)).toBeOnTheScreen();
+    // Os vídeos curtos ficam pausados e não há outra contagem: sem o item dos marcos.
+    expect(screen.queryByText('Os marcos e vídeos até 7 dias')).toBeNull();
+    expect(screen.getByText('O botão de emergência, completo')).toBeOnTheScreen();
     await press('Ativar conteúdo adulto');
     await expectPath('/edit/add-compulsion');
     expect(screen.queryByTestId('risk-apps')).toBeNull();

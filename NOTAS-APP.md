@@ -15,7 +15,8 @@ do protótipo continua em `prototype/NOTAS.md`.
   o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
 - **Passo 3** integrado (PR #57), aprovado no S22 pelo responsável (06/12).
 - **Passo 4** integrado (PR #58). Seção "Fase 6 · Passo 4".
-- **Passo 5 (fim do teste)** na branch `fase6/fim-do-teste`, com PR aberto (07/12). Blocos
+- **Passo 5 (fim do teste)** na branch `fase6/fim-do-teste`, PR #59 aprovado pelo responsável
+  (07/12), com o ajuste dos marcos na transição; as 7 interpretações aprovadas. Blocos
   A, B, C e E feitos no S22 (07/12); D fica para o passo 8, no emulador. Três pendências da
   fase registradas (bateria, toque na notificação, bloco D). Seção "Fase 6 · Passo 5",
   subseções "Retomada de 07/12" e "Pendências da fase".
@@ -427,7 +428,7 @@ Branch `fase6/fim-do-teste`. Spec 05, 5.2 (aviso da véspera), 5.3 (fim, transi�
   (por exemplo, sem o acesso ao uso): sai em até 10 min ou, se o sistema o retiver, no
   próximo despertar do app, dentro da janela de 24 h.
 
-### Interpretações (para o planejamento conferir)
+### Interpretações (aprovadas pelo responsável na revisão do PR #59, 07/12/2026)
 
 1. **Quando o plano terminou:** o fim mais recente entre o do teste e o vencimento informado
    pelo RevenueCat. A pausa começa no dia seguinte a esse fim.
@@ -461,6 +462,15 @@ Branch `fase6/fim-do-teste`. Spec 05, 5.2 (aviso da véspera), 5.3 (fim, transi�
 7. **"Ativar conteúdo adulto":** motivação e gatilhos são do app inteiro, não de cada
    compulsão, e já existem desde o onboarding. Por isso entram como atalhos opcionais na
    tela de adicionar, e não como etapas novas.
+
+### Revisão do responsável (PR #59, 07/12/2026)
+
+- PR aprovado, com um ajuste antes do merge, no mesmo PR: na tela de transição, o item
+  "Os marcos e vídeos até 7 dias" de "O que continua" **só aparece para quem tem conteúdo
+  adulto**. Quem só tinha vídeos curtos está com eles pausados e não tem outra contagem.
+  Coberto em `__tests__/trialEnd.test.tsx` (com e sem conteúdo adulto); a mutação que
+  mostra o item para todos derruba o teste.
+- **As 7 interpretações abaixo foram aprovadas.**
 
 ### Economia de energia segura o alarme (S22, 07/12/2026)
 
