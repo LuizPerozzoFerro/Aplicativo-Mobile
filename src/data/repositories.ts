@@ -18,6 +18,7 @@ import type { EmergencyOutcome, EmergencySource } from '@/domain/monitoring';
 import type { HourlyRow } from '@/domain/usageHistory';
 import { isValidDailyLimit, type OnboardingStep } from '@/domain/onboarding';
 import { createTrial, type Trial } from '@/domain/plan';
+import type { PausePeriod } from '@/domain/pause';
 import type { ProtectionPermission } from '@/domain/protection';
 import { isValidDaysAlreadyWithoutRelapse, type DayFailureReason } from '@/domain/streak';
 import {
@@ -36,6 +37,7 @@ import {
   contentCatalog,
   dayStates,
   emergencySessions,
+  compulsionPauses,
   importedEvents,
   interruptionEvents,
   milestoneReaches,
@@ -103,6 +105,10 @@ export type SettingsRepository = {
    * 5.12: encurtar o teste e voltar ao original).
    */
   replaceTrial(trial: Trial): void;
+  /** A tela de transição do fim do teste ou da assinatura foi vista (spec 05, 5.3). */
+  markPlanTransitionSeen(at: Date): void;
+  /** Viu o plano como Premium agora (spec 05, 5.3): grava no máximo uma vez por dia. */
+  markPremiumSeen(at: Date): void;
 };
 
 export type CompulsionRepository = {
@@ -123,6 +129,15 @@ export type CompulsionRepository = {
   setInitialStreakDays(id: number, days: number): void;
   /** Moderação: ponto de partida calculado (spec 04, 5.7), guardado uma vez. */
   setBaseline(id: number, minutesPerDay: number, source: BaselineSource): void;
+  /** Períodos de pausa (spec 05, 5.3), do mais antigo ao mais novo. */
+  listPauses(id: number): PausePeriod[];
+  /**
+   * Pausa a compulsão a partir de `startDayKey` (o dia seguinte ao fim do
+   * plano). Já pausada, nada muda.
+   */
+  pause(id: number, startDayKey: string): void;
+  /** Tira da pausa: `endDayKey` (hoje) já volta a contar. Sem pausa, nada muda. */
+  resume(id: number, endDayKey: string): void;
   /** Apaga a compulsão e, em cascata, apps, gatilhos, check-ins, recaídas e dias. */
   remove(id: number): void;
 };
@@ -507,6 +522,18 @@ export function createRepositories(
         .where(eq(settings.id, SETTINGS_ID))
         .run();
     },
+    markPlanTransitionSeen(at) {
+      settingsRepository.get();
+      db.update(settings)
+        .set({ planTransitionSeenAt: at })
+        .where(eq(settings.id, SETTINGS_ID))
+        .run();
+    },
+    markPremiumSeen(at) {
+      const { premiumLastSeenAt } = settingsRepository.get();
+      if (premiumLastSeenAt !== null && toDayKey(premiumLastSeenAt) === toDayKey(at)) return;
+      db.update(settings).set({ premiumLastSeenAt: at }).where(eq(settings.id, SETTINGS_ID)).run();
+    },
   };
 
   /**
@@ -765,6 +792,49 @@ export function createRepositories(
       },
       setStatus: (id, status) => {
         db.update(userCompulsions).set({ status }).where(eq(userCompulsions.id, id)).run();
+      },
+      listPauses: (id) =>
+        db
+          .select({
+            startDayKey: compulsionPauses.startDayKey,
+            endDayKey: compulsionPauses.endDayKey,
+          })
+          .from(compulsionPauses)
+          .where(eq(compulsionPauses.compulsionId, id))
+          .orderBy(asc(compulsionPauses.startDayKey), asc(compulsionPauses.id))
+          .all(),
+      pause: (id, startDayKey) => {
+        if (fromDayKey(startDayKey) === null)
+          throw new RangeError('Dia de início da pausa inválido');
+        db.transaction((tx) => {
+          const open = tx
+            .select()
+            .from(compulsionPauses)
+            .where(and(eq(compulsionPauses.compulsionId, id), isNull(compulsionPauses.endDayKey)))
+            .get();
+          if (open === undefined) {
+            tx.insert(compulsionPauses)
+              .values({ compulsionId: id, startDayKey, createdAt: now() })
+              .run();
+          }
+          tx.update(userCompulsions)
+            .set({ status: 'paused' })
+            .where(eq(userCompulsions.id, id))
+            .run();
+        });
+      },
+      resume: (id, endDayKey) => {
+        if (fromDayKey(endDayKey) === null) throw new RangeError('Dia da retomada inválido');
+        db.transaction((tx) => {
+          tx.update(compulsionPauses)
+            .set({ endDayKey })
+            .where(and(eq(compulsionPauses.compulsionId, id), isNull(compulsionPauses.endDayKey)))
+            .run();
+          tx.update(userCompulsions)
+            .set({ status: 'active' })
+            .where(eq(userCompulsions.id, id))
+            .run();
+        });
       },
       setStartedAt: (id, startedAt) => {
         db.update(userCompulsions).set({ startedAt }).where(eq(userCompulsions.id, id)).run();
@@ -1261,6 +1331,7 @@ export function createRepositories(
         // Filhos antes dos pais; a cascata cobriria, mas a ordem explícita não
         // depende do PRAGMA foreign_keys.
         tx.delete(milestoneReaches).run();
+        tx.delete(compulsionPauses).run();
         tx.delete(appUsageHourly).run();
         tx.delete(usageHistoryDays).run();
         tx.delete(interruptionEvents).run();

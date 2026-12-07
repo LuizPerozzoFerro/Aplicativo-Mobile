@@ -112,13 +112,6 @@ describe('Início', () => {
     expect(adult.getByText('0 dias')).toBeOnTheScreen();
     expect(adult.getByText('Próximo marco: 1 dia')).toBeOnTheScreen();
   });
-
-  it('compulsão pausada não aparece', async () => {
-    const adult = addAdult(5);
-    mockRepositories.compulsions.setStatus(adult.id, 'paused');
-    await renderRouter(APP_DIR, { initialUrl: '/' });
-    expect(await screen.findByTestId('home-empty')).toBeOnTheScreen();
-  });
 });
 
 describe('resposta dada na notificação (M10)', () => {

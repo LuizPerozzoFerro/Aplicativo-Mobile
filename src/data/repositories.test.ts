@@ -56,6 +56,7 @@ describe('settings', () => {
       trialStartedAt: null,
       trialEndsAt: null,
       planTransitionSeenAt: null,
+      premiumLastSeenAt: null,
     });
     repositories.settings.get();
     expect(count('settings')).toBe(1);
@@ -92,6 +93,7 @@ describe('teste de 7 dias (spec 05, 4.2)', () => {
       trialStartedAt: null,
       trialEndsAt: null,
       planTransitionSeenAt: null,
+      premiumLastSeenAt: null,
     });
   });
 
@@ -116,6 +118,21 @@ describe('teste de 7 dias (spec 05, 4.2)', () => {
     const shorter = { startedAt: EARLIER, endsAt: LATER };
     repositories.settings.replaceTrial(shorter);
     expect(repositories.settings.getTrial()).toEqual(shorter);
+  });
+
+  it('Premium visto: no máximo uma gravação por dia (a primeira vez do dia)', () => {
+    const morning = new Date(2027, 3, 10, 8, 0);
+    repositories.settings.markPremiumSeen(morning);
+    repositories.settings.markPremiumSeen(new Date(2027, 3, 10, 22, 0));
+    expect(repositories.settings.get().premiumLastSeenAt).toEqual(morning);
+    const next = new Date(2027, 3, 11, 7, 0);
+    repositories.settings.markPremiumSeen(next);
+    expect(repositories.settings.get().premiumLastSeenAt).toEqual(next);
+  });
+
+  it('marca a tela de transição como vista', () => {
+    repositories.settings.markPlanTransitionSeen(LATER);
+    expect(repositories.settings.get().planTransitionSeenAt).toEqual(LATER);
   });
 
   it('apagar os dados dá um novo teste (aceito, spec 05, 3)', () => {
@@ -213,6 +230,48 @@ describe('compulsões', () => {
     const { id } = repositories.compulsions.add({ type: 'pornography', startedAt: NOW });
     repositories.compulsions.setStartedAt(id, LATER);
     expect(repositories.compulsions.list()[0]?.startedAt).toEqual(LATER);
+  });
+});
+
+describe('pausa de compulsão (spec 05, 5.3)', () => {
+  const add = () =>
+    repositories.compulsions.add({ type: 'short_videos', startedAt: NOW, dailyLimitMinutes: 60 });
+  const statusOf = (id: number) =>
+    repositories.compulsions.list().find((item) => item.id === id)?.status;
+
+  it('pausa: guarda o período e muda o estado; pausar de novo não abre outro', () => {
+    const { id } = add();
+    repositories.compulsions.pause(id, '2026-12-13');
+    repositories.compulsions.pause(id, '2026-12-14');
+    expect(statusOf(id)).toBe('paused');
+    expect(repositories.compulsions.listPauses(id)).toEqual([
+      { startDayKey: '2026-12-13', endDayKey: null },
+    ]);
+  });
+
+  it('retoma: fecha o período no dia de hoje e volta a ativa; pausas novas abrem outro', () => {
+    const { id } = add();
+    repositories.compulsions.pause(id, '2026-12-13');
+    repositories.compulsions.resume(id, '2026-12-20');
+    expect(statusOf(id)).toBe('active');
+    repositories.compulsions.pause(id, '2027-01-13');
+    expect(repositories.compulsions.listPauses(id)).toEqual([
+      { startDayKey: '2026-12-13', endDayKey: '2026-12-20' },
+      { startDayKey: '2027-01-13', endDayKey: null },
+    ]);
+  });
+
+  it('recusa dias inválidos', () => {
+    const { id } = add();
+    expect(() => repositories.compulsions.pause(id, '13/12/2026')).toThrow(RangeError);
+    expect(() => repositories.compulsions.resume(id, '2026-02-30')).toThrow(RangeError);
+  });
+
+  it('apagar os dados apaga as pausas', () => {
+    const { id } = add();
+    repositories.compulsions.pause(id, '2026-12-13');
+    repositories.deleteAllData();
+    expect(repositories.compulsions.listPauses(id)).toEqual([]);
   });
 });
 

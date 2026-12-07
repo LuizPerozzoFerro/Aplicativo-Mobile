@@ -33,6 +33,8 @@ object Notifier {
   const val CHECK_IN_NOTIFICATION_ID = 1011
   const val RESTART_NOTIFICATION_ID = 1012
   const val MILESTONE_NOTIFICATION_ID = 1013
+  const val TRIAL_WARNING_NOTIFICATION_ID = 1014
+  const val TRIAL_ENDED_NOTIFICATION_ID = 1015
   const val PROTECTION_NOTIFICATION_ID = 1020
 
   /** Um id por app de risco, para um aviso não substituir o de outro. */
@@ -186,6 +188,7 @@ object Notifier {
       "preventive" -> spec.body?.let { sendPreventive(context, config, it, id, spec.postedAt, mode) }
       "restart" -> sendRestart(context, config, spec.postedAt, mode)
       "milestone" -> sendMilestone(context, config, spec.postedAt, mode)
+      "trialWarning", "trialEnded" -> sendTrial(context, config, spec.kind, spec.postedAt, mode)
       "protectionPaused" -> sendProtectionPaused(context, config, spec.postedAt, mode)
       else -> PostedNotifications.remove(context, id)
     }
@@ -352,6 +355,33 @@ object Notifier {
     open?.let { builder.setContentIntent(it) }
     val spec = NotificationHold.Spec("milestone", postedAt)
     publish(context, MILESTONE_NOTIFICATION_ID, REMINDERS_CHANNEL_ID, texts, builder, open, spec, mode)
+  }
+
+  /**
+   * Notificações do teste (spec 05, 5.2 e 5.3): `trialWarning` um dia antes do
+   * fim e `trialEnded` no fim. Textos já neutros; tocar abre o app, que mostra a
+   * tela de transição depois do fim. Sem os textos (configuração anterior à
+   * Fase 6, passo 5), nada.
+   */
+  fun sendTrial(
+    context: Context,
+    config: JSONObject,
+    kind: String,
+    postedAt: Long = System.currentTimeMillis(),
+    mode: NotificationHold.Mode = NotificationHold.Mode.NEW,
+  ) {
+    val id = when (kind) {
+      "trialWarning" -> TRIAL_WARNING_NOTIFICATION_ID
+      "trialEnded" -> TRIAL_ENDED_NOTIFICATION_ID
+      else -> return
+    }
+    val texts = notifications(config)
+    val copy = texts.optJSONObject(kind) ?: return
+    val open = openApp(context, id)
+    val builder = base(context, REMINDERS_CHANNEL_ID, texts, copy.getString("title"), copy.getString("text"))
+    open?.let { builder.setContentIntent(it) }
+    val spec = NotificationHold.Spec(kind, postedAt)
+    publish(context, id, REMINDERS_CHANNEL_ID, texts, builder, open, spec, mode)
   }
 
   fun sendProtectionPaused(

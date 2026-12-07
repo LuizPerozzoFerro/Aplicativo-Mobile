@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -15,6 +16,7 @@ import {
   saveRiskApps,
   useAbstinenceProblemText,
 } from '@/features/setup/AbstinenceFields';
+import { usePlanAccess } from '@/features/plan/usePlanAccess';
 import { useAppTargets } from '@/features/setup/appTargets';
 import {
   getDailyLimit,
@@ -25,7 +27,7 @@ import {
   ShortVideoFields,
   useShortVideoProblemText,
 } from '@/features/setup/ShortVideoFields';
-import { useTheme } from '@/ui';
+import { Button, Text, useTheme } from '@/ui';
 
 import { EditScreen } from './EditScreen';
 
@@ -34,11 +36,17 @@ import { EditScreen } from './EditScreen';
  * mesma configuração do onboarding. Nada é gravado antes do "Salvar". O
  * início é o dia em que ela é adicionada (spec 02 v0.2, 4.3); na abstinência,
  * "há N dias" conta a partir desse dia, como no "Começar" do onboarding.
+ *
+ * **No gratuito ("ativar conteúdo adulto", spec 05, 5.3):** só o que funciona
+ * sem monitoramento: "há quantos dias" e o check-in, sem apps de risco, com
+ * atalhos opcionais para a motivação e os gatilhos.
  */
 export function AddCompulsionScreen({ type }: { type: CompulsionType }) {
   const { t } = useTranslation(['profile', 'onboarding', 'common']);
   const theme = useTheme();
   const apps = useAppTargets();
+  const { access } = usePlanAccess();
+  const withRiskApps = access.monitoring;
   const [draftShortVideo, setShortVideo] = useState(() => loadShortVideoSetup(null));
   const [draftAbstinence, setAbstinence] = useState(() => loadAbstinenceSetup(null));
   const [checkInMinutes, setCheckInMinutes] = useState(
@@ -55,9 +63,11 @@ export function AddCompulsionScreen({ type }: { type: CompulsionType }) {
   const shortVideo = apps.installed
     ? preselectShortVideoApps(draftShortVideo, apps.installed)
     : draftShortVideo;
-  const abstinence = apps.installed
-    ? preselectRiskApps(draftAbstinence, apps.installed)
-    : draftAbstinence;
+  const abstinence = !withRiskApps
+    ? { ...draftAbstinence, riskApps: [], declarations: {} }
+    : apps.installed
+      ? preselectRiskApps(draftAbstinence, apps.installed)
+      : draftAbstinence;
 
   if (alreadyAdded) return null;
 
@@ -90,7 +100,7 @@ export function AddCompulsionScreen({ type }: { type: CompulsionType }) {
         startedAt: getAbstinenceStart(now, days),
       });
       repositories.compulsions.setInitialStreakDays(added.id, days);
-      saveRiskApps(added.id, abstinence);
+      if (withRiskApps) saveRiskApps(added.id, abstinence);
       repositories.settings.setCheckInMinutes(checkInMinutes);
     }
   };
@@ -100,7 +110,7 @@ export function AddCompulsionScreen({ type }: { type: CompulsionType }) {
       title={titles[type]}
       body={bodies[type]}
       blockedReason={
-        apps.targets === null
+        apps.targets === null && (type === 'short_videos' || withRiskApps)
           ? t('onboarding:setup.loadingApps')
           : shortVideoProblem
             ? shortVideoText[shortVideoProblem]
@@ -122,8 +132,26 @@ export function AddCompulsionScreen({ type }: { type: CompulsionType }) {
             onChange={setAbstinence}
             apps={apps}
             showHeading={false}
+            showRiskApps={withRiskApps}
           />
           <CheckInTimeField value={checkInMinutes} onChange={setCheckInMinutes} />
+          {withRiskApps ? null : (
+            <View style={{ gap: theme.spacing.sm }}>
+              <Text color="textMuted">{t('add.optional')}</Text>
+              <Button
+                testID="add-motivation"
+                label={t('items.motivation')}
+                variant="secondary"
+                onPress={() => router.push('/edit/motivation')}
+              />
+              <Button
+                testID="add-triggers"
+                label={t('items.triggers')}
+                variant="secondary"
+                onPress={() => router.push('/edit/triggers')}
+              />
+            </View>
+          )}
         </View>
       )}
     </EditScreen>

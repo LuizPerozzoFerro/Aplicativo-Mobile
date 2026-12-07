@@ -11,6 +11,7 @@
 import type { Catalog, CatalogMilestone } from './catalog';
 import type { CompulsionType } from './compulsion';
 import { addCalendarDays, fromDayKey, startOfDay, toDayKey } from './day';
+import { addCountedDays, isPausedDay, type PausePeriod } from './pause';
 import { MILESTONE_DAYS } from './streak';
 
 /**
@@ -37,6 +38,8 @@ export type StreakHistory = {
   /** Abstinência: dias com recaída. Moderação: dias reprovados. */
   readonly eventDayKeys: readonly string[];
   readonly now: Date;
+  /** Períodos em que a streak ficou congelada (spec 05, 5.3); vazio sem pausa. */
+  readonly pauses?: readonly PausePeriod[];
 };
 
 export type StreakSegment = {
@@ -50,15 +53,17 @@ export type StreakSegment = {
 
 /**
  * Sequências da história, da mais antiga à atual, com a mesma regra de
- * `getStreakBase`: eventos antes do início ou no futuro não contam, e um
- * evento no próprio dia do início não abre sequência nova (mas faz dela um
- * recomeço).
+ * `getStreakBase`: eventos antes do início, no futuro ou num dia pausado não
+ * contam, e um evento no próprio dia do início não abre sequência nova (mas
+ * faz dela um recomeço).
  */
 export function getStreakSegments(history: StreakHistory): StreakSegment[] {
   const start = startOfDay(history.startedAt);
   const today = startOfDay(history.now);
   const startKey = toDayKey(start);
+  const pauses = history.pauses ?? [];
   const eventKeys = [...new Set(history.eventDayKeys)]
+    .filter((key) => !isPausedDay(key, pauses))
     .map(fromDayKey)
     .filter(
       (day): day is Date =>
@@ -85,18 +90,24 @@ export type ExpectedReach = ReachKey & {
   readonly reachedOn: string;
 };
 
-/** Os alcances que a história produz, até hoje, em cada sequência. */
+/**
+ * Os alcances que a história produz, até hoje, em cada sequência. Com pausas,
+ * o marco chega N dias contados depois da base (os pausados não contam).
+ */
 export function getExpectedReaches(
   segment: StreakSegment,
   milestoneDays: readonly number[],
   now: Date,
+  pauses: readonly PausePeriod[] = [],
 ): ExpectedReach[] {
   const base = fromDayKey(segment.baseDayKey);
   if (base === null) return [];
   const today = toDayKey(now);
   const reaches: ExpectedReach[] = [];
   for (const milestoneDay of [...milestoneDays].sort((a, b) => a - b)) {
-    const reachedOn = toDayKey(addCalendarDays(base, milestoneDay));
+    const reachedDay = addCountedDays(base, milestoneDay, pauses);
+    if (reachedDay === null) break;
+    const reachedOn = toDayKey(reachedDay);
     // Chaves AAAA-MM-DD comparam como datas.
     if (reachedOn > today) break;
     if (segment.endDayKey !== null && reachedOn > segment.endDayKey) break;
@@ -169,7 +180,7 @@ export function planMilestoneReaches(input: ReachPlanInput): ReachPlan {
 
   const add: ReachToAdd[] = [];
   for (const segment of segments) {
-    for (const reach of getExpectedReaches(segment, input.milestoneDays, input.now)) {
+    for (const reach of getExpectedReaches(segment, input.milestoneDays, input.now, input.pauses)) {
       if (storedKeys.has(keyOf(reach))) continue;
       const shown =
         reach.reachedOn >= cutoff &&

@@ -104,7 +104,9 @@
       "firePreventive": "Disparar preventiva",
       "fireRestart": "Disparar recomeço",
       "fireMilestone": "Disparar marco",
-      "fireProtection": "Disparar proteção pausada"
+      "fireProtection": "Disparar proteção pausada",
+      "fireTrialWarning": "Disparar aviso do fim do teste",
+      "fireTrialEnded": "Disparar fim do teste"
     }
   },
   "content": {
@@ -201,6 +203,7 @@
     "trialNone": "Teste de 7 dias: nenhum",
     "trialShortened": "Teste encurtado: o original está guardado.",
     "shortenTrial": "Encurtar o teste: termina em 2 minutos",
+    "trialEndsTomorrow": "Encurtar o teste: termina amanhã, nesta hora",
     "restoreTrial": "Voltar ao teste original",
     "results": {
       "purchased": "Compra concluída: Premium ativo.",

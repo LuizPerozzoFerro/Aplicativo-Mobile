@@ -82,7 +82,14 @@ export function failureOf(error: unknown): SubscriptionFailure {
 /** Estado do Premium a partir do CustomerInfo: só o direito `premium`. */
 export function premiumOf(info: CustomerInfo): PremiumStatus {
   const entitlement = info.entitlements.active[PREMIUM_ENTITLEMENT];
-  if (!entitlement?.isActive) return INACTIVE_PREMIUM;
+  if (!entitlement?.isActive) {
+    // Assinatura que já terminou: o vencimento passado marca o fim do Premium
+    // (pausa dos vídeos curtos e tela de transição, spec 05, 5.3).
+    const ended = info.entitlements.all[PREMIUM_ENTITLEMENT];
+    return ended?.expirationDateMillis != null
+      ? { ...INACTIVE_PREMIUM, expiresAt: new Date(ended.expirationDateMillis) }
+      : INACTIVE_PREMIUM;
+  }
   return {
     active: true,
     expiresAt:

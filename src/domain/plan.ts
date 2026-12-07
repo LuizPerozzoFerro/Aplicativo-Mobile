@@ -10,6 +10,7 @@
 import type { CompulsionType } from './compulsion';
 import { addCalendarDays, calendarDaysBetween, startOfDay, toDayKey } from './day';
 import { MAX_PREVENTIVE_NOTIFICATIONS_PER_DAY } from './monitoring';
+import { getPauseStartDayKey } from './pause';
 
 /** Duração do teste: exatamente 7 × 24 horas (spec 05, 4.3). */
 export const TRIAL_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -240,5 +241,120 @@ export function getNativePlanAccess(plan: NativePlan | null, now: Date): NativeP
     monitoring: !free,
     maxPreventivePerDay: getMaxPreventivePerDay({ state, trial, dayKey: toDayKey(now) }),
     milestoneMaxDay: free ? plan.freeMilestoneMaxDay : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fim do teste e da assinatura (spec 05, 5.3 e 5.4)
+
+/** O fim do plano, no gratuito (5.3). */
+export type PlanEnd = {
+  /** Quando terminou: compara com a última vez em que a transição foi vista. */
+  readonly endedAt: Date;
+  /** Primeiro dia pausado dos vídeos curtos. */
+  readonly pauseStartDayKey: string;
+};
+
+const latest = (dates: readonly Date[]): Date | null =>
+  dates.length === 0 ? null : new Date(Math.max(...dates.map((date) => date.getTime())));
+
+/**
+ * O fim do plano, no gratuito; null fora dele ou sem fim conhecido.
+ *
+ * - **Com data:** o fim mais recente entre o do teste e o vencimento informado
+ *   pelo serviço de assinatura. A pausa começa no dia seguinte.
+ * - **Assinatura paga sem data** (o serviço não informou o vencimento, ou
+ *   informou um anterior à última vez em que o app viu o Premium): a pausa
+ *   começa no dia seguinte ao último dia visto como Premium ou no dia em que o
+ *   app percebeu o fim (hoje), o que vier depois. Os dias que já contaram
+ *   nunca congelam de uma vez (decisão do responsável, 07/12/2026).
+ *
+ * Nos dois casos, a pausa nunca começa antes do dia seguinte ao último dia
+ * visto como Premium.
+ */
+export function getPlanEnd(input: {
+  readonly trial: Trial | null;
+  /** Último estado conhecido do Premium, com o vencimento (mesmo já passado). */
+  readonly premium: { readonly active: boolean; readonly expiresAt: Date | null };
+  /** Última vez em que o app viu o plano como Premium; null se nunca viu. */
+  readonly premiumLastSeenAt: Date | null;
+  readonly now: Date;
+}): PlanEnd | null {
+  const { trial, premium, now } = input;
+  if (getPlanState({ trial, premiumActive: premium.active, now }) !== 'free') return null;
+  const past = (date: Date | null): date is Date =>
+    date !== null && date.getTime() <= now.getTime();
+  const lastSeen = past(input.premiumLastSeenAt) ? input.premiumLastSeenAt : null;
+  const expiresAt = past(premium.expiresAt) ? premium.expiresAt : null;
+  const trialEnd = past(trial?.endsAt ?? null) ? (trial?.endsAt ?? null) : null;
+
+  const paidWithoutDate =
+    lastSeen !== null && (expiresAt === null || expiresAt.getTime() < lastSeen.getTime());
+  if (paidWithoutDate) {
+    const afterLastSeen = getPauseStartDayKey(lastSeen);
+    const today = toDayKey(now);
+    return {
+      endedAt: latest([lastSeen, ...(trialEnd ? [trialEnd] : [])]) ?? lastSeen,
+      pauseStartDayKey: afterLastSeen > today ? afterLastSeen : today,
+    };
+  }
+  const endedAt = latest([trialEnd, expiresAt].filter(past));
+  return endedAt === null ? null : { endedAt, pauseStartDayKey: getPauseStartDayKey(endedAt) };
+}
+
+/**
+ * A tela de transição aparece (5.3)? Uma vez a cada fim: no gratuito, se ainda
+ * não foi vista depois do último fim (`settings.plan_transition_seen_at`).
+ */
+export function needsPlanTransition(input: {
+  readonly endedAt: Date | null;
+  readonly seenAt: Date | null;
+}): boolean {
+  if (input.endedAt === null) return false;
+  return input.seenAt === null || input.seenAt.getTime() < input.endedAt.getTime();
+}
+
+/** O que a pausa precisa saber de cada compulsão. */
+export type PausableCompulsion = {
+  readonly id: number;
+  readonly type: CompulsionType;
+  readonly status: 'active' | 'paused';
+};
+
+export type PauseChanges = {
+  /** Pausar a partir deste dia (o seguinte ao fim). */
+  readonly pause: readonly { readonly id: number; readonly startDayKey: string }[];
+  /** Retomar: o dia de hoje já volta a contar. */
+  readonly resume: readonly { readonly id: number; readonly endDayKey: string }[];
+};
+
+/**
+ * Pausas que o plano pede agora (5.3 e 5.4): no gratuito, as compulsões que
+ * não cabem nele (vídeos curtos) ficam pausadas a partir do dia seguinte ao
+ * fim; no teste e no Premium, as pausadas voltam, e o dia de hoje já conta.
+ */
+export function getPauseChanges(input: {
+  readonly compulsions: readonly PausableCompulsion[];
+  readonly state: PlanState;
+  readonly end: PlanEnd | null;
+  readonly now: Date;
+}): PauseChanges {
+  const access = getPlanAccess(input.state);
+  if (input.state === 'free') {
+    if (input.end === null) return { pause: [], resume: [] };
+    const startDayKey = input.end.pauseStartDayKey;
+    return {
+      pause: input.compulsions
+        .filter((item) => item.status === 'active' && !canBeActive(item.type, access))
+        .map((item) => ({ id: item.id, startDayKey })),
+      resume: [],
+    };
+  }
+  const endDayKey = toDayKey(input.now);
+  return {
+    pause: [],
+    resume: input.compulsions
+      .filter((item) => item.status === 'paused')
+      .map((item) => ({ id: item.id, endDayKey })),
   };
 }

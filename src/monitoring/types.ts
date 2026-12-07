@@ -215,6 +215,9 @@ export type MonitoringTexts = {
     readonly restart: { readonly title: string; readonly text: string };
     /** Marco alcançado (spec 04, 5.5): neutro, sem o nome da compulsão. */
     readonly milestone: { readonly title: string; readonly text: string };
+    /** Um dia antes do fim do teste (spec 05, 5.2) e no fim (5.3): neutras. */
+    readonly trialWarning: { readonly title: string; readonly text: string };
+    readonly trialEnded: { readonly title: string; readonly text: string };
     readonly protectionPaused: { readonly title: string; readonly text: string };
   };
   readonly interruption: {
@@ -255,6 +258,8 @@ export const NOTIFICATION_KINDS = [
   'restart',
   'protection_paused',
   'milestone',
+  'trial_warning',
+  'trial_ended',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

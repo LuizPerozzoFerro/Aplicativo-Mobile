@@ -10,6 +10,7 @@
 import type { CheckInAnswer } from './checkIn';
 import { addCalendarDays, calendarDaysBetween, fromDayKey, startOfDay, toDayKey } from './day';
 import { getStreakSegments, type StreakHistory } from './milestones';
+import { countPausedDays, isPausedDay, type PausePeriod } from './pause';
 import {
   EMERGENCY_SOURCES,
   IGNORED_RESPONSES,
@@ -279,17 +280,26 @@ export function countDayResults(input: {
   readonly startedAt: Date;
   readonly failedDayKeys: readonly string[];
   readonly now: Date;
+  /** Dias pausados não são aprovados nem reprovados (spec 05, 5.3). */
+  readonly pauses?: readonly PausePeriod[];
 }): DayResults {
+  const pauses = input.pauses ?? [];
   const startKey = toDayKey(input.startedAt);
   const todayKey = toDayKey(input.now);
   const failed = new Set(
     input.failedDayKeys.filter(
-      (day) => fromDayKey(day) !== null && day >= startKey && day <= todayKey,
+      (day) =>
+        fromDayKey(day) !== null && day >= startKey && day <= todayKey && !isPausedDay(day, pauses),
     ),
   );
   const finishedDays = Math.max(0, calendarDaysBetween(startOfDay(input.startedAt), input.now));
+  // Dias terminados e pausados: do início até ontem.
+  const pausedFinished = countPausedDays(startKey, todayKey, pauses);
   const failedFinished = [...failed].filter((day) => day < todayKey).length;
-  return { approved: finishedDays - failedFinished, failed: failed.size };
+  return {
+    approved: Math.max(0, finishedDays - pausedFinished - failedFinished),
+    failed: failed.size,
+  };
 }
 
 export type StreakRecord = {
@@ -317,10 +327,12 @@ export function getStreakStats(history: StreakHistory): StreakStats {
   const sequences = getStreakSegments(history).map((segment) => {
     const base = fromDayKey(segment.baseDayKey)!;
     const end = segment.endDayKey === null ? history.now : fromDayKey(segment.endDayKey)!;
+    // Sem os dias pausados: a sequência ficou congelada neles.
+    const paused = countPausedDays(segment.baseDayKey, toDayKey(end), history.pauses ?? []);
     return {
       startDayKey: segment.baseDayKey,
       endDayKey: segment.endDayKey,
-      days: Math.max(0, calendarDaysBetween(base, end)),
+      days: Math.max(0, calendarDaysBetween(base, end) - paused),
     };
   });
   return {

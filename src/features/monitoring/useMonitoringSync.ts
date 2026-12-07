@@ -93,6 +93,14 @@ export function useMonitoringSync(): void {
           title: t('notifications.milestone.title'),
           text: t('notifications.milestone.text'),
         },
+        trialWarning: {
+          title: t('notifications.trialWarning.title'),
+          text: t('notifications.trialWarning.text'),
+        },
+        trialEnded: {
+          title: t('notifications.trialEnded.title'),
+          text: t('notifications.trialEnded.text'),
+        },
         protectionPaused: {
           title: t('notifications.protectionPaused.title'),
           text: t('notifications.protectionPaused.text'),

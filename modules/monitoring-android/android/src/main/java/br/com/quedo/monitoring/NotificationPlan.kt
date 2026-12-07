@@ -25,6 +25,13 @@ object NotificationPlan {
    */
   const val PREVENTIVE_MISS_WINDOW_MS = 90 * 60_000L
 
+  /**
+   * Até quando a notificação de fim do teste ainda sai depois do fim (spec 05,
+   * 5.3): cobre o aparelho desligado ou sem permissão de notificação no
+   * instante do fim. Passado isso, a tela de transição basta.
+   */
+  const val TRIAL_ENDED_WINDOW_MS = 24 * 60 * 60_000L
+
   data class CheckIn(val compulsionId: Int, val minutes: Int, val answeredDayKey: String?)
 
   data class Config(
@@ -43,6 +50,12 @@ object NotificationPlan {
      * os marcos até 7 dias. Nulo com uma configuração anterior à Fase 6.
      */
     val plan: PlanRules.Plan? = null,
+    /**
+     * Com os textos das duas notificações do teste (spec 05, 5.2 e 5.3). Falso
+     * com uma configuração anterior à Fase 6, passo 5: o nativo não tem o que
+     * mostrar.
+     */
+    val trialNotices: Boolean = false,
   )
 
   /** Quebra vista pelo nativo; sai quando o JS importa o evento dela (`eventId`). */
@@ -57,6 +70,12 @@ object NotificationPlan {
 
     /** Uma só por dia, mesmo com marco em várias compulsões (spec 04, 5.5). */
     data object Milestone : Item()
+
+    /** Um dia antes do fim do teste, às 9h ou no primeiro desbloqueio depois (spec 05, 5.2). */
+    data object TrialWarning : Item()
+
+    /** No fim do teste (spec 05, 5.3); uma vez por teste (`endsAt`). */
+    data class TrialEnded(val endsAt: Long) : Item()
   }
 
   class State(
@@ -78,6 +97,11 @@ object NotificationPlan {
     var milestoneWaiting: Boolean = false,
     /** Quebras vistas pelo nativo e ainda não importadas pelo JS (spec 04, 4.3). */
     val seenBreaks: MutableList<SeenBreak> = ArrayList(),
+    var trialWarningSent: Boolean = false,
+    /** Aviso do teste vencido, esperando o desbloqueio (como o recomeço). */
+    var trialWarningWaiting: Boolean = false,
+    /** Fim do teste já avisado (o `trialEndsAt` dele). Não zera na troca de dia. */
+    var trialEndNotifiedFor: Long? = null,
   ) {
     fun toJson(): JSONObject = JSONObject()
       .put("dayKey", dayKey ?: JSONObject.NULL)
@@ -91,6 +115,9 @@ object NotificationPlan {
       .put("protectionReasons", JSONArray(protectionReasons.toList()))
       .put("milestoneSent", milestoneSent)
       .put("milestoneWaiting", milestoneWaiting)
+      .put("trialWarningSent", trialWarningSent)
+      .put("trialWarningWaiting", trialWarningWaiting)
+      .put("trialEndNotifiedFor", trialEndNotifiedFor ?: JSONObject.NULL)
       .put(
         "seenBreaks",
         JSONArray(
@@ -119,6 +146,11 @@ object NotificationPlan {
         // Campos da Fase 5: um estado gravado antes deles continua valendo.
         state.milestoneSent = json.optBoolean("milestoneSent", false)
         state.milestoneWaiting = json.optBoolean("milestoneWaiting", false)
+        // Campos da Fase 6: idem.
+        state.trialWarningSent = json.optBoolean("trialWarningSent", false)
+        state.trialWarningWaiting = json.optBoolean("trialWarningWaiting", false)
+        state.trialEndNotifiedFor =
+          if (!json.has("trialEndNotifiedFor") || json.isNull("trialEndNotifiedFor")) null else json.getLong("trialEndNotifiedFor")
         json.optJSONArray("seenBreaks")?.let { seen ->
           for (i in 0 until seen.length()) {
             val item = seen.getJSONObject(i)
@@ -152,6 +184,8 @@ object NotificationPlan {
     state.protectionReasons.clear()
     state.milestoneSent = false
     state.milestoneWaiting = false
+    state.trialWarningSent = false
+    state.trialWarningWaiting = false
     state.nativeRestartDays.removeAll { it < today }
     return hadDay
   }
@@ -177,6 +211,24 @@ object NotificationPlan {
         state.seenBreaks.map { MilestoneRules.NativeBreak(it.compulsionId, it.dayKey) },
         PlanRules.access(config.plan, now, zone).milestoneMaxDay,
       ).due
+
+  /** Fim do teste que ainda pode ser avisado: sem Premium e com os textos. */
+  private fun trialEndsAt(config: Config): Long? {
+    val plan = config.plan ?: return null
+    return if (config.trialNotices && !plan.premium) plan.trialEndsAt else null
+  }
+
+  /** Hoje é a véspera do fim do teste, o teste ainda vale e o aviso não saiu. */
+  private fun trialWarningPending(config: Config, state: State, today: LocalDate, now: Long, zone: ZoneId): Boolean {
+    val ends = trialEndsAt(config) ?: return false
+    return !state.trialWarningSent && now < ends && today == date(ends, zone).minusDays(1)
+  }
+
+  /** O teste terminou há menos de `TRIAL_ENDED_WINDOW_MS` e esse fim ainda não foi avisado. */
+  private fun trialEndedPending(config: Config, state: State, now: Long): Boolean {
+    val ends = trialEndsAt(config) ?: return false
+    return now >= ends && now - ends <= TRIAL_ENDED_WINDOW_MS && state.trialEndNotifiedFor != ends
+  }
 
   private fun preventiveToday(config: Config, today: LocalDate): List<Int> {
     // DayOfWeek: segunda = 1 ... domingo = 7.
@@ -211,6 +263,20 @@ object NotificationPlan {
         total += 1
       }
     }
+    // Notificações do teste: cabem no limite de 6, porque nesses dias as preventivas
+    // ficam com no máximo 3 (PlanRules) e o recomeço e o marco nunca saem juntos.
+    if (trialWarningPending(config, state, today, now, zone) && now >= at(today, RESTART_MINUTES, zone)) {
+      if (total < MAX_PROACTIVE_PER_DAY) {
+        items.add(Item.TrialWarning)
+        total += 1
+      }
+    }
+    if (trialEndedPending(config, state, now)) {
+      if (total < MAX_PROACTIVE_PER_DAY) {
+        items.add(Item.TrialEnded(requireNotNull(trialEndsAt(config))))
+        total += 1
+      }
+    }
     var preventive = state.preventiveSent.size
     // Pelo plano neste instante: nenhuma no gratuito, 3 nos dias do aviso e do fim do teste.
     val maxPreventive = PlanRules.access(config.plan, now, zone).maxPreventivePerDay
@@ -238,6 +304,11 @@ object NotificationPlan {
         state.milestoneSent = true
         state.milestoneWaiting = false
       }
+      Item.TrialWarning -> {
+        state.trialWarningSent = true
+        state.trialWarningWaiting = false
+      }
+      is Item.TrialEnded -> state.trialEndNotifiedFor = item.endsAt
     }
     state.proactiveSent += 1
   }
@@ -254,6 +325,7 @@ object NotificationPlan {
     }
     if (restartPending(config, state, key)) candidates.add(at(today, RESTART_MINUTES, zone))
     if (milestonePending(config, state, key, now, zone)) candidates.add(at(today, RESTART_MINUTES, zone))
+    if (trialWarningPending(config, state, today, now, zone)) candidates.add(at(today, RESTART_MINUTES, zone))
     for (minutes in preventiveToday(config, today)) {
       if (minutes in state.preventiveSent) continue
       val start = at(today, minutes, zone)
@@ -292,7 +364,17 @@ object NotificationPlan {
       restartDayKeys = (0 until restart.length()).map { restart.getString(it) }.toSet(),
       milestones = milestonesFrom(json),
       plan = PlanRules.planFrom(json),
+      trialNotices = hasTrialTexts(json),
     )
+  }
+
+  /** Os textos das duas notificações do teste vieram (spec 05, 5.2 e 5.3)? */
+  private fun hasTrialTexts(json: JSONObject): Boolean {
+    val texts = json.optJSONObject("texts")?.optJSONObject("notifications") ?: return false
+    return listOf("trialWarning", "trialEnded").all { kind ->
+      val copy = texts.optJSONObject(kind)
+      copy != null && copy.optString("title").isNotBlank() && copy.optString("text").isNotBlank()
+    }
   }
 
   private fun JSONObject.optDayKey(name: String): String? =

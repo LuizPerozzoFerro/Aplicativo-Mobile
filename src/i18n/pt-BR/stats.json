@@ -1,5 +1,6 @@
 {
   "filterLabel": "Mostrar as estatísticas de",
+  "paused": "Pausada: a contagem fica guardada e continua de onde parou quando você assinar.",
   "duration": {
     "minutes": "{{minutes}} min",
     "hours": "{{hours}} h",

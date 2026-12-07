@@ -66,6 +66,27 @@
       "description": "Para trocar de plano ou cancelar, use \"Gerenciar assinatura\"."
     }
   },
+  "transition": {
+    "title": "Agora você está no plano gratuito",
+    "intro": "O Quedo continua com você. Veja o que muda a partir de agora.",
+    "keeps": {
+      "title": "O que continua",
+      "adult": "A contagem de dias, o check-in e as recaídas do conteúdo adulto",
+      "emergency": "O botão de emergência, completo",
+      "milestones": "Os marcos e vídeos até 7 dias",
+      "history": "Todo o seu histórico, guardado neste aparelho"
+    },
+    "changes": {
+      "title": "O que muda",
+      "monitoring": "O acompanhamento do uso dos apps parou: sem avisos nos momentos de risco, sem lembretes nos horários difíceis e sem a tela de interrupção. Por isso a notificação permanente do Quedo sumiu.",
+      "shortVideos": "Os vídeos curtos ficam pausados. A sua sequência fica guardada e continua de onde parou quando você assinar.",
+      "premium": "Os marcos acima de 7 dias e as estatísticas de todo o histórico ficam no Premium."
+    },
+    "onlyShortVideos": "No plano gratuito, você pode acompanhar o conteúdo adulto, com a contagem de dias e o check-in diário.",
+    "seePlans": "Ver os planos",
+    "activateAdult": "Ativar conteúdo adulto",
+    "continueFree": "Continuar no gratuito"
+  },
   "lock": {
     "available": "Disponível no Premium",
     "seePlans": "Ver os planos"

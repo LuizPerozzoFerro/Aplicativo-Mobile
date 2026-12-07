@@ -113,6 +113,11 @@ export function StatsScreen() {
           <Text variant="heading" testID={`stats-heading-${selected.compulsion.type}`}>
             {names[selected.compulsion.type]}
           </Text>
+          {selected.compulsion.status === 'paused' ? (
+            <Text testID="stats-paused" color="textMuted">
+              {t('paused')}
+            </Text>
+          ) : null}
           {selected.mechanic === 'moderation' ? (
             <ModerationSections
               stats={selected}

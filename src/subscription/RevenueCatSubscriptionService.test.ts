@@ -181,6 +181,18 @@ describe('estado do Premium', () => {
     expect(await service().getPremium()).toEqual(INACTIVE_PREMIUM);
   });
 
+  it('terminada: não Premium, com o vencimento que já passou (fim do plano, spec 05, 5.3)', async () => {
+    const ended = { isActive: false, willRenew: false, expirationDateMillis: EXPIRES };
+    sdk.getCustomerInfo.mockResolvedValueOnce({
+      entitlements: { active: {}, all: { premium: ended } },
+    } as unknown as CustomerInfo);
+    expect(await service().getPremium()).toEqual({
+      active: false,
+      expiresAt: new Date(EXPIRES),
+      willRenew: false,
+    });
+  });
+
   it('cancelada, mas ainda no período: Premium sem renovação', async () => {
     sdk.getCustomerInfo.mockResolvedValueOnce(
       customerInfo({

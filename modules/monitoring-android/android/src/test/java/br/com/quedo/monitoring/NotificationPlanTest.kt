@@ -59,6 +59,7 @@ class NotificationPlanTest {
         )
       },
       plan,
+      trialNotices = json.optBoolean("trialNotices", false),
     )
   }
 
@@ -72,6 +73,8 @@ class NotificationPlanTest {
     NotificationPlan.Item.Restart -> "restart"
     is NotificationPlan.Item.Preventive -> "preventive:${item.minutes}"
     NotificationPlan.Item.Milestone -> "milestone"
+    NotificationPlan.Item.TrialWarning -> "trial_warning"
+    is NotificationPlan.Item.TrialEnded -> "trial_ended"
   }
 
   @Test
@@ -231,6 +234,99 @@ class NotificationPlanTest {
       listOf(NotificationPlan.SeenBreak(2, "2026-11-20", "abc")),
       NotificationPlan.State.fromJson(JSONObject(state.toJson().toString())).seenBreaks,
     )
+  }
+
+  /** Um estado gravado antes da Fase 6, passo 5 (sem os campos do teste) continua valendo; o fim avisado não zera no dia seguinte. */
+  @Test
+  fun trialStateSurvivesOldJsonAndDayChanges() {
+    val old = JSONObject(
+      """{"dayKey":"2026-12-11","checkInSent":false,"checkInAnswered":false,"restartSent":false,"restartWaiting":false,"proactiveSent":0,"preventiveSent":[],"nativeRestartDays":[],"protectionReasons":[]}""",
+    )
+    val state = NotificationPlan.State.fromJson(old)
+    assertFalse(state.trialWarningSent)
+    assertEquals(null, state.trialEndNotifiedFor)
+    state.trialWarningSent = true
+    state.trialWarningWaiting = true
+    state.trialEndNotifiedFor = 123L
+    val zone = ZONE
+    val roundTrip = NotificationPlan.State.fromJson(JSONObject(state.toJson().toString()))
+    assertTrue(roundTrip.trialWarningSent)
+    assertTrue(roundTrip.trialWarningWaiting)
+    assertTrue(NotificationPlan.enterDay(roundTrip, millis("2026-12-12T00:01", zone), zone))
+    assertFalse(roundTrip.trialWarningSent)
+    assertFalse(roundTrip.trialWarningWaiting)
+    assertEquals(123L, roundTrip.trialEndNotifiedFor)
+  }
+
+  /**
+   * O fim do teste sai pelo serviço e pelo alarme de reserva (correção de
+   * 07/12/2026). Cada um faz uma passada do `NotificationCenter.run`: lê o
+   * estado gravado, troca o dia, confere o que venceu, marca e grava. A
+   * notificação sai uma vez só e ocupa uma vaga só no limite de 6, mesmo com
+   * as duas passadas no mesmo minuto, o alarme atrasado e a troca de dia.
+   */
+  @Test
+  fun trialEndedGoesOutOnceAcrossServiceAndAlarm() {
+    val zone = ZONE
+    val ends = millis("2026-12-12T11:52:43", zone)
+    val config = NotificationPlan.Config(
+      checkIn = null,
+      weekdays = setOf(0, 1, 2, 3, 4, 5, 6),
+      startMinutes = emptyList(),
+      restartDayKeys = emptySet(),
+      plan = PlanRules.Plan(premium = false, trialEndsAt = ends, freeMilestoneMaxDay = 7),
+      trialNotices = true,
+    )
+    // Sem nada antes, e com cinco já enviadas no dia do fim (o fim é a sexta).
+    // Com cinco antes, o próprio limite esconderia uma repetição no mesmo dia;
+    // por isso os dois casos.
+    for (prior in listOf(0, 5)) {
+      var saved = NotificationPlan.State(dayKey = "2026-12-12", proactiveSent = prior).toJson().toString()
+      val sent = ArrayList<String>()
+      fun pass(at: String): Int {
+        val now = millis(at, zone)
+        val state = NotificationPlan.State.fromJson(JSONObject(saved))
+        NotificationPlan.enterDay(state, now, zone)
+        for (item in NotificationPlan.due(config, state, now, zone)) {
+          sent.add("${label(item)}@$at")
+          NotificationPlan.markSent(state, item)
+        }
+        saved = state.toJson().toString()
+        return state.proactiveSent
+      }
+
+      val why = "com $prior enviadas antes"
+      // Serviço, alarme no mesmo minuto, alarme de janela, economia profunda.
+      assertEquals(why, prior + 1, pass("2026-12-12T11:52:48"))
+      assertEquals(why, prior + 1, pass("2026-12-12T11:52:48"))
+      assertEquals(why, prior + 1, pass("2026-12-12T12:02:43"))
+      assertEquals(why, prior + 1, pass("2026-12-12T13:40:00"))
+      // Dia seguinte, ainda dentro das 24 h: não sai de novo nem ocupa vaga.
+      assertEquals(why, 0, pass("2026-12-13T00:00:30"))
+      assertEquals(why, 0, pass("2026-12-13T09:00:00"))
+      assertEquals(why, 0, pass("2026-12-13T11:52:43"))
+      assertEquals(why, listOf("trial_ended@2026-12-12T11:52:48"), sent)
+    }
+  }
+
+  /** As notificações do teste só ligam com os textos das duas (Fase 6, passo 5). */
+  @Test
+  fun trialNoticesComeFromTheConfigOnlyWithBothTexts() {
+    fun json(notifications: String) = JSONObject(
+      """
+      {
+        "compulsions": [], "checkInCompulsionId": null, "checkInMinutes": null, "restartDayKeys": [],
+        "preventive": { "weekdays": [0], "startMinutes": [], "emotions": [] },
+        "texts": { "notifications": $notifications }
+      }
+      """.trimIndent(),
+    )
+    val warning = """"trialWarning": { "title": "t", "text": "x" }"""
+    val ended = """"trialEnded": { "title": "t", "text": "y" }"""
+    assertTrue(NotificationPlan.configFrom(json("{ $warning, $ended }")).trialNotices)
+    assertFalse(NotificationPlan.configFrom(json("{ $warning }")).trialNotices)
+    assertFalse(NotificationPlan.configFrom(json("""{ $warning, "trialEnded": { "title": "t", "text": " " } }""")).trialNotices)
+    assertFalse(NotificationPlan.configFrom(json("{}")).trialNotices)
   }
 
   /** A configuração do JS só liga o marco com os textos dele (configuração da Fase 5). */

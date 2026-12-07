@@ -1,5 +1,5 @@
 {
-  "description": "Agendamento das notificações (spec 03, 5.4), lido pelo JUnit. Fuso America/Sao_Paulo. Só o nativo agenda: não há versão em TypeScript. at: agora; due: o que sai (e é marcado como enviado); next: quando acordar; nativeRestartDay: quebra vista pelo nativo. milestones: compulsões com dias de marco (spec 04, 5.5); seenBreak: quebra vista pelo nativo e ainda não importada. plan: plano no nativo (spec 05, 4.3), com trialEndsAt na hora local; ausente = configuração anterior à Fase 6.",
+  "description": "Agendamento das notificações (spec 03, 5.4), lido pelo JUnit. Fuso America/Sao_Paulo. Só o nativo agenda: não há versão em TypeScript. at: agora; due: o que sai (e é marcado como enviado); next: quando acordar; nativeRestartDay: quebra vista pelo nativo. milestones: compulsões com dias de marco (spec 04, 5.5); seenBreak: quebra vista pelo nativo e ainda não importada. plan: plano no nativo (spec 05, 4.3), com trialEndsAt na hora local; ausente = configuração anterior à Fase 6. trialNotices: com os textos das notificações do teste (spec 05, 5.2 e 5.3); ausente = configuração anterior à Fase 6, passo 5.",
   "zone": "America/Sao_Paulo",
   "scenarios": [
     {
@@ -1033,6 +1033,323 @@
             }
           ],
           "next": "2026-12-21T00:00"
+        }
+      ]
+    },
+    {
+      "name": "véspera do fim do teste: aviso às 9h, uma vez, e no limite de 6 com 3 preventivas e o check-in",
+      "config": {
+        "checkIn": {
+          "compulsionId": 2,
+          "minutes": 1260,
+          "answeredDayKey": null
+        },
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [480, 600, 720, 840],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-11T08:00",
+          "due": [
+            {
+              "type": "preventive",
+              "minutes": 480
+            }
+          ],
+          "next": "2026-12-11T09:00"
+        },
+        {
+          "at": "2026-12-11T09:00",
+          "due": [
+            {
+              "type": "trial_warning"
+            }
+          ],
+          "next": "2026-12-11T10:00"
+        },
+        {
+          "at": "2026-12-11T10:00",
+          "due": [
+            {
+              "type": "preventive",
+              "minutes": 600
+            }
+          ],
+          "next": "2026-12-11T12:00"
+        },
+        {
+          "at": "2026-12-11T12:00",
+          "due": [
+            {
+              "type": "preventive",
+              "minutes": 720
+            }
+          ],
+          "next": "2026-12-11T14:00"
+        },
+        {
+          "at": "2026-12-11T14:00",
+          "due": [],
+          "next": "2026-12-11T21:00"
+        },
+        {
+          "at": "2026-12-11T21:00",
+          "due": [
+            {
+              "type": "check_in"
+            }
+          ],
+          "next": "2026-12-12T00:00"
+        }
+      ]
+    },
+    {
+      "name": "véspera do fim do teste, acordando atrasado: o aviso sai no primeiro cálculo depois das 9h",
+      "config": {
+        "checkIn": null,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-11T07:00",
+          "due": [],
+          "next": "2026-12-11T09:00"
+        },
+        {
+          "at": "2026-12-11T15:20",
+          "due": [
+            {
+              "type": "trial_warning"
+            }
+          ],
+          "next": "2026-12-12T00:00"
+        },
+        {
+          "at": "2026-12-11T16:00",
+          "due": [],
+          "next": "2026-12-12T00:00"
+        }
+      ]
+    },
+    {
+      "name": "dia do fim do teste: notificação no instante do fim, uma vez só, mesmo no dia seguinte",
+      "config": {
+        "checkIn": {
+          "compulsionId": 2,
+          "minutes": 1260,
+          "answeredDayKey": null
+        },
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [480, 600, 720, 840],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-12T08:00",
+          "due": [
+            {
+              "type": "preventive",
+              "minutes": 480
+            }
+          ],
+          "next": "2026-12-12T10:00"
+        },
+        {
+          "at": "2026-12-12T10:00",
+          "due": [
+            {
+              "type": "preventive",
+              "minutes": 600
+            }
+          ],
+          "next": "2026-12-12T12:00"
+        },
+        {
+          "at": "2026-12-12T12:00",
+          "due": [
+            {
+              "type": "preventive",
+              "minutes": 720
+            }
+          ],
+          "next": "2026-12-12T14:00"
+        },
+        {
+          "at": "2026-12-12T14:00",
+          "due": [],
+          "next": "2026-12-12T18:32"
+        },
+        {
+          "at": "2026-12-12T18:32",
+          "due": [
+            {
+              "type": "trial_ended"
+            }
+          ],
+          "next": "2026-12-12T21:00"
+        },
+        {
+          "at": "2026-12-12T18:45",
+          "due": [],
+          "next": "2026-12-12T21:00"
+        },
+        {
+          "at": "2026-12-12T21:00",
+          "due": [
+            {
+              "type": "check_in"
+            }
+          ],
+          "next": "2026-12-13T00:00"
+        },
+        {
+          "at": "2026-12-13T10:00",
+          "due": [],
+          "next": "2026-12-13T21:00"
+        }
+      ]
+    },
+    {
+      "name": "fim do teste com o aparelho desligado: sai ao religar, até 24 h depois",
+      "config": {
+        "checkIn": null,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-13T18:32",
+          "due": [
+            {
+              "type": "trial_ended"
+            }
+          ],
+          "next": "2026-12-14T00:00"
+        }
+      ]
+    },
+    {
+      "name": "fim do teste há mais de 24 h: não sai mais (a tela de transição basta)",
+      "config": {
+        "checkIn": null,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-13T18:33",
+          "due": [],
+          "next": "2026-12-14T00:00"
+        }
+      ]
+    },
+    {
+      "name": "Premium: nenhuma notificação do teste",
+      "config": {
+        "checkIn": null,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": true,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-11T09:00",
+          "due": [],
+          "next": "2026-12-12T00:00"
+        },
+        {
+          "at": "2026-12-12T18:32",
+          "due": [],
+          "next": "2026-12-13T00:00"
+        }
+      ]
+    },
+    {
+      "name": "sem os textos (configuração anterior ao passo 5): nenhuma notificação do teste",
+      "config": {
+        "checkIn": null,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        }
+      },
+      "steps": [
+        {
+          "at": "2026-12-11T09:00",
+          "due": [],
+          "next": "2026-12-12T00:00"
+        },
+        {
+          "at": "2026-12-12T18:32",
+          "due": [],
+          "next": "2026-12-13T00:00"
+        }
+      ]
+    },
+    {
+      "name": "fora da véspera: sem aviso",
+      "config": {
+        "checkIn": null,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "startMinutes": [],
+        "restartDayKeys": [],
+        "plan": {
+          "premium": false,
+          "trialEndsAt": "2026-12-12T18:32",
+          "freeMilestoneMaxDay": 7
+        },
+        "trialNotices": true
+      },
+      "steps": [
+        {
+          "at": "2026-12-10T09:00",
+          "due": [],
+          "next": "2026-12-11T00:00"
         }
       ]
     }

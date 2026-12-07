@@ -405,6 +405,16 @@ export default function DevMonitoringScreen() {
             variant="secondary"
             onPress={() => native.debugFireNotification('protection_paused')}
           />
+          <Button
+            label={t('monitoring.notifications.fireTrialWarning')}
+            variant="secondary"
+            onPress={() => native.debugFireNotification('trial_warning')}
+          />
+          <Button
+            label={t('monitoring.notifications.fireTrialEnded')}
+            variant="secondary"
+            onPress={() => native.debugFireNotification('trial_ended')}
+          />
 
           <Text variant="heading">{t('monitoring.suggested.title')}</Text>
           {suggested.map((id) => (

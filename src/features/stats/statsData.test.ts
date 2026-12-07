@@ -221,7 +221,7 @@ describe('conteúdo adulto (abstinência)', () => {
 });
 
 describe('geral', () => {
-  it('emergência: vezes, origem e vitórias das duas origens; compulsão pausada não aparece', () => {
+  it('emergência: vezes, origem e vitórias das duas origens; compulsão pausada aparece (spec 05, 5.3)', () => {
     const adult = addAdult();
     const videos = addVideos();
     repositories.compulsions.setStatus(adult.id, 'paused');
@@ -267,7 +267,13 @@ describe('geral', () => {
     ]);
 
     const stats = loadStats(repositories, NOW);
-    expect(stats.compulsions.map((item) => item.compulsion.type)).toEqual(['short_videos']);
+    expect(stats.compulsions.map((item) => [item.compulsion.type, item.compulsion.status])).toEqual(
+      expect.arrayContaining([
+        ['short_videos', 'active'],
+        ['pornography', 'paused'],
+      ]),
+    );
+    expect(stats.compulsions).toHaveLength(2);
     expect(stats.emergency).toEqual({
       total: 2,
       bySource: { home: 1, interruption: 1, notification: 0 },

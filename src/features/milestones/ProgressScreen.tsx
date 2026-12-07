@@ -91,6 +91,15 @@ function ProgressHeader({ progress, name }: { progress: CompulsionProgress; name
   return (
     <Card testID={`progress-header-${progress.compulsion.type}`}>
       <Text variant="heading">{name}</Text>
+      {progress.paused ? (
+        <View
+          testID={`progress-paused-${progress.compulsion.type}`}
+          style={{ gap: theme.spacing.xs }}
+        >
+          <Text variant="bodyStrong">{t('paused.status')}</Text>
+          <Text color="textMuted">{t('paused.body')}</Text>
+        </View>
+      ) : null}
       <View style={{ gap: theme.spacing.xs }}>
         <Text variant="display">{t('days', { count: streakDays })}</Text>
         {nextMilestone === null ? (

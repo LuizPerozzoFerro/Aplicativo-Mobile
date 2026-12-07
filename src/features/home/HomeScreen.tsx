@@ -12,6 +12,7 @@ import { Button, EmptyState, Screen, Text } from '@/ui';
 import { AbstinenceCard } from './AbstinenceCard';
 import { loadHomeCards } from './homeCards';
 import { ModerationCard } from './ModerationCard';
+import { PausedCard } from './PausedCard';
 import { ProtectionNotice } from './ProtectionNotice';
 import { TrialDaysLeft } from './TrialDaysLeft';
 
@@ -69,7 +70,13 @@ export function HomeScreen() {
         />
       ) : (
         snapshot.cards.map((card) =>
-          card.kind === 'abstinence' ? (
+          card.kind === 'paused' ? (
+            <PausedCard
+              key={card.compulsion.id}
+              type={card.compulsion.type}
+              streakDays={card.overview.streakDays}
+            />
+          ) : card.kind === 'abstinence' ? (
             <AbstinenceCard
               key={card.compulsion.id}
               compulsion={card.compulsion}

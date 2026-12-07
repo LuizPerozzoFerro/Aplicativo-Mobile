@@ -45,6 +45,8 @@ const CONFIG: MonitoringConfig = {
       },
       restart: { title: 'd', text: 'e' },
       milestone: { title: 'm', text: 'n' },
+      trialWarning: { title: 'w', text: 'x' },
+      trialEnded: { title: 'e', text: 'f' },
       protectionPaused: { title: 'd', text: 'e' },
     },
     interruption: {

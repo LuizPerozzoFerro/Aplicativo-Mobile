@@ -77,6 +77,8 @@ function AppNavigator() {
         <Stack.Screen name="milestone" />
         <Stack.Screen name="video" />
         <Stack.Screen name="celebration" dangerouslySingular={() => 'celebration'} />
+        {/* Fim do teste ou da assinatura (spec 05, 5.3): uma vez a cada fim. */}
+        <Stack.Screen name="transition" dangerouslySingular={() => 'transition'} />
         <Stack.Screen name="dev-components" />
         <Stack.Screen name="dev-monitoring" />
       </Stack.Protected>

@@ -120,6 +120,7 @@ describe('migrações', () => {
         'trial_started_at',
         'trial_ends_at',
         'plan_transition_seen_at',
+        'premium_last_seen_at',
       ]),
     );
     expect(columnNames(raw, 'user_compulsions')).toEqual(
@@ -177,6 +178,7 @@ describe('migrações', () => {
       trialStartedAt: null,
       trialEndsAt: null,
       planTransitionSeenAt: null,
+      premiumLastSeenAt: null,
     });
     expect(repositories.compulsions.list()).toEqual([
       {
@@ -246,6 +248,7 @@ describe('migrações', () => {
       trialStartedAt: null,
       trialEndsAt: null,
       planTransitionSeenAt: null,
+      premiumLastSeenAt: null,
     });
     expect(repositories.compulsions.list()).toEqual([
       expect.objectContaining({ id: 4, type: 'pornography', initialStreakDays: 3 }),
@@ -484,6 +487,9 @@ const FIXTURE_ROWS: Record<string, readonly string[]> = {
   ],
   milestone_reaches: [
     "INSERT INTO milestone_reaches (compulsion_id, milestone_day, streak_base_day, reached_on, celebrated_at) VALUES (1, 7, '2026-11-01', '2026-11-08', 1)",
+  ],
+  compulsion_pauses: [
+    "INSERT INTO compulsion_pauses (compulsion_id, start_day_key, end_day_key, created_at) VALUES (2, '2026-12-13', '2026-12-20', 1)",
   ],
 };
 

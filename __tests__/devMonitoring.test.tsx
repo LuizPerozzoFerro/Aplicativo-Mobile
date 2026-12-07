@@ -330,6 +330,15 @@ it('mostra o estado das notificações e dispara cada uma', async () => {
   );
   expect(native.debugFireNotification).toHaveBeenCalledWith('check_in');
   expect(native.debugFireNotification).toHaveBeenCalledWith('protection_paused');
+
+  await act(async () =>
+    fireEvent.press(screen.getByRole('button', { name: 'Disparar aviso do fim do teste' })),
+  );
+  await act(async () =>
+    fireEvent.press(screen.getByRole('button', { name: 'Disparar fim do teste' })),
+  );
+  expect(native.debugFireNotification).toHaveBeenCalledWith('trial_warning');
+  expect(native.debugFireNotification).toHaveBeenCalledWith('trial_ended');
 });
 
 describe('ferramentas de teste (spec 03, 5.10)', () => {
@@ -442,6 +451,18 @@ describe('ferramenta da assinatura (spec 05, 5.12; passo 2)', () => {
     expect(mockTrial.current).toEqual(original);
     expect(mockStoredTrial.current).toBeNull();
     expect(screen.queryByRole('button', { name: 'Voltar ao teste original' })).toBeNull();
+  });
+
+  it('teste terminando amanhã (véspera, para o aviso do passo 5), com o original guardado', async () => {
+    const original = createTrial(new Date(2026, 11, 5, 15, 32));
+    mockTrial.current = original;
+    const before = Date.now();
+    await renderScreen();
+    await press('Encurtar o teste: termina amanhã, nesta hora');
+    const tomorrow = mockTrial.current as Trial | null;
+    expect(tomorrow?.endsAt.getTime()).toBeGreaterThanOrEqual(before + 24 * 60 * 60 * 1000);
+    expect(tomorrow?.endsAt.getTime()).toBeLessThan(Date.now() + 24 * 60 * 60 * 1000 + 1);
+    expect(mockStoredTrial.current).toEqual(original);
   });
 
   it('sem teste guardado: nada a encurtar', async () => {
