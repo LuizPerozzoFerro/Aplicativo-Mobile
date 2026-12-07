@@ -17,11 +17,12 @@ do protótipo continua em `prototype/NOTAS.md`.
 - **Passo 4** integrado (PR #58). Seção "Fase 6 · Passo 4".
 - **Passo 5 (fim do teste)** integrado (PR #59, 07/12), com o ajuste dos marcos na
   transição; as 7 interpretações aprovadas. Blocos A, B, C e E feitos no S22 (07/12); D
-  fica para o passo 8, no emulador. Três pendências da fase registradas (bateria, toque na notificação, bloco D). Seção "Fase 6 · Passo 5",
+  fica para o passo 8, no emulador. Três pendências da fase registradas (bateria, toque na
+  notificação, bloco D). Seção "Fase 6 · Passo 5",
   subseções "Retomada de 07/12" e "Pendências da fase". Pendência (a) investigada em 07/12
   (Freecess da Samsung segura o alarme no gratuito); opções com o responsável.
-- **Passo 6 (contas e produtos):** plano apresentado em 07/12, aguardando o OK. Seção "Fase 6 ·
-  Passo 6".
+- **Passo 6 (contas e produtos):** plano aprovado em 07/12, com decisões; começando pelo item
+  1 (criar o app no Play Console). Seção "Fase 6 · Passo 6".
 
 **Fase 5 (histórico):**
 
@@ -387,8 +388,7 @@ atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src
 
 ## Fase 6 · Passo 6 · Contas e produtos: preparação (07/12/2026)
 
-Branch `fase6/contas-e-produtos`. Plano apresentado ao responsável em 07/12; **nada criado**
-antes do OK dele. Documentação lida em 07/12/2026 (Play Console Help, developer.android.com,
+Branch `fase6/contas-e-produtos`. Plano apresentado e aprovado em 07/12 (decisões abaixo). Documentação lida em 07/12/2026 (Play Console Help, developer.android.com,
 RevenueCat):
 
 - **Produtos antes de um build:** a ajuda do Play Console não diz que é preciso um AAB com
@@ -418,6 +418,41 @@ RevenueCat):
   são do projeto. Produtos importados precisam ser ligados ao direito `premium` e à oferta.
   Para testar a compra: aparelho real com a conta testadora, app numa trilha, aceite do
   convite de teste e uma só conta Google no aparelho.
+
+### Decisões do responsável (07/12/2026)
+
+1. Planos **só no Brasil** (sem marcar "novos países").
+2. **Carência de 7 dias** nos dois planos, com a suspensão de conta no **padrão automático**
+   do Google (60 dias menos a carência: 53 dias, 60 no total).
+3. **Notificações em tempo real (Pub/Sub):** sim, depois que os itens 1 a 8 estiverem
+   funcionando.
+4. **Se o Play Console não deixar criar a assinatura antes do primeiro envio**, os itens 6
+   (produtos no Play) e 7 (produtos no RevenueCat) ficam para depois do passo 7. Troca de
+   ordem da spec 05 (seção 6) **já aprovada**; registrar e seguir.
+5. **Chave JSON da conta de serviço:** guardada fora da pasta do projeto e apagada depois
+   que o RevenueCat mostrar as credenciais como válidas (o Claude Code orienta).
+6. No item 1, avisar na hora que "Gratuito" não pode ser trocado depois.
+
+**Regra da carência e da suspensão (correção pedida pelo responsável e conferência).** O
+responsável pediu para registrar que carência e suspensão juntas **não passam de 60 dias**,
+e não que precisam somar pelo menos 30. Na releitura de 07/12/2026:
+- a ajuda do Play Console ("Understanding subscriptions", answer 12154973) diz, literalmente,
+  "The total of account hold and grace period durations must total 30 days or more";
+- a mesma ajuda ("Create and manage subscriptions", 140504) e o developer.android.com dizem
+  que a suspensão padrão é "60 days minus any grace period duration";
+- **não foi achada** nas páginas lidas uma frase de teto de 60 dias para a soma.
+
+Divergência levada ao responsável. Para a decisão 2 não muda nada: 7 + 53 = 60 dias atende
+às duas leituras.
+
+**Duas correções do que estava nas notas, pela documentação atual:**
+- **O nome do pacote é pedido no formulário "Criar app"** (answer 9859152: "Enter a package
+  name"; "Package names can't be deleted or re-used"). Ou seja, `br.com.quedo.app` fica
+  fixado **já na criação do app** (item 1), e não só no primeiro envio do AAB, como dizia o
+  ponto 12 da "Leitura da spec 05".
+- **Gratuito não vira pago** (answer 6334373: "Once your app has been offered for free, the
+  app can't be changed to paid"; para cobrar, seria preciso outro app com outro pacote). As
+  assinaturas são compras dentro de um app gratuito, então "Gratuito" é a escolha certa.
 
 ## Fase 6 · Passo 5 · Fim do teste (06/12/2026)
 
@@ -734,6 +769,22 @@ os tipos `setExactAndAllowWhileIdle` e `setAlarmClock` diante do Freecess.
 5. **Não recomendadas:** `USE_EXACT_ALARM` (a política parece restringir a apps de alarme e
    calendário) e um serviço em primeiro plano no gratuito (contraria a spec 05, 4.3, e a
    política de serviços em primeiro plano).
+
+**Roteiro dos testes sem código (aprovado pelo responsável em 07/12/2026; fazer quando ele
+tiver as mãos livres):**
+- Ponto de partida lido em 07/12: economia de energia **ligada** (`low_power` = 1); bateria
+  do Quedo Dev em **"Otimizado"** (fora da lista de isenção do `deviceidle`, sem restrição de
+  segundo plano). É o estado a restaurar no fim.
+- Preparação pelas ferramentas do app: serviço falso e "Encurtar o teste: termina em 2
+  minutos" (gratuito, serviço parado), e o check-in marcado para 20 a 30 minutos depois.
+- **Teste 1:** economia **desligada**, bateria do app em **"Otimizado"** (o caso da maioria).
+- **Teste 2:** economia **ligada**, bateria do app em **"Sem restrições"**.
+- Nos dois, **fora do cabo**: o responsável tira o cabo e deixa o S22 bloqueado até uns 10
+  min depois do horário do check-in; depois reconecta, **sem abrir o app**, e o Claude Code
+  lê a notificação (hora de publicação), a fila de eventos, o estado do nativo, o
+  `dumpsys alarm` e o logcat (Freecess).
+- No fim: economia ligada, bateria em "Otimizado", teste original, check-in às 21h e Test
+  Store, conferidos pelo `adb`.
 
 ### Estado do S22 no fim de 07/12/2026
 
