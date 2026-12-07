@@ -15,11 +15,13 @@ do protótipo continua em `prototype/NOTAS.md`.
   o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
 - **Passo 3** integrado (PR #57), aprovado no S22 pelo responsável (06/12).
 - **Passo 4** integrado (PR #58). Seção "Fase 6 · Passo 4".
-- **Passo 5 (fim do teste)** na branch `fase6/fim-do-teste`, PR #59 aprovado pelo responsável
-  (07/12), com o ajuste dos marcos na transição; as 7 interpretações aprovadas. Blocos
-  A, B, C e E feitos no S22 (07/12); D fica para o passo 8, no emulador. Três pendências da
-  fase registradas (bateria, toque na notificação, bloco D). Seção "Fase 6 · Passo 5",
-  subseções "Retomada de 07/12" e "Pendências da fase".
+- **Passo 5 (fim do teste)** integrado (PR #59, 07/12), com o ajuste dos marcos na
+  transição; as 7 interpretações aprovadas. Blocos A, B, C e E feitos no S22 (07/12); D
+  fica para o passo 8, no emulador. Três pendências da fase registradas (bateria, toque na notificação, bloco D). Seção "Fase 6 · Passo 5",
+  subseções "Retomada de 07/12" e "Pendências da fase". Pendência (a) investigada em 07/12
+  (Freecess da Samsung segura o alarme no gratuito); opções com o responsável.
+- **Passo 6 (contas e produtos):** plano apresentado em 07/12, aguardando o OK. Seção "Fase 6 ·
+  Passo 6".
 
 **Fase 5 (histórico):**
 
@@ -383,6 +385,40 @@ atualizou a spec para a **v0.2** e corrigiu no `CLAUDE.md` a descrição de `src
 15. A `react-native-purchases` traz `com.android.vending.BILLING`: entra na lista de
     permitidas do `check:manifest` no passo 2 (S14).
 
+## Fase 6 · Passo 6 · Contas e produtos: preparação (07/12/2026)
+
+Branch `fase6/contas-e-produtos`. Plano apresentado ao responsável em 07/12; **nada criado**
+antes do OK dele. Documentação lida em 07/12/2026 (Play Console Help, developer.android.com,
+RevenueCat):
+
+- **Produtos antes de um build:** a ajuda do Play Console não diz que é preciso um AAB com
+  `com.android.vending.BILLING` para criar assinaturas; a documentação do RevenueCat diz que
+  "pode ser preciso". Confirmar no próprio Play Console. Se exigir, os produtos ficam para
+  depois do primeiro envio ao teste interno (passo 7), uma troca de ordem da spec 05 (seção 6)
+  a levar ao planejamento.
+- **Testadores de licença:** Configurações → Teste de licença (até 2.000 e-mails). Para
+  testar, o app precisa estar publicado em alguma trilha (o Google recomenda o teste interno)
+  e os produtos ativos. Cartões de teste "sempre aprova" e "sempre recusa"; renovação de
+  teste acelerada (mensal = 5 min, anual = 30 min, até 6 renovações; carência = 5 min).
+- **Carência e suspensão de conta:** no plano básico. Por padrão a suspensão vem ligada,
+  com 60 dias menos a carência; carência + suspensão precisam somar 30 dias ou mais.
+- **Preço:** definido em reais; o Play converte para outros países. Disponibilidade por
+  plano básico: dá para deixar só o Brasil (sem marcar "novos países").
+- **Conta pessoal nova:** o teste fechado com 12 testadores por 14 dias só é exigido para
+  a produção; o teste interno está livre. Apps não publicados têm limite de gasto nas
+  compras de teste.
+- **Conta de serviço para o RevenueCat:** projeto no Google Cloud com a "Google Play
+  Android Developer API" e a "Google Play Developer Reporting API"; chave JSON; convite do
+  `client_email` no Play Console (Usuários e permissões) com acesso ao app e quatro
+  permissões (ver informações do app, ver dados financeiros, gerenciar pedidos e assinaturas,
+  gerenciar presença na loja). O JSON vai só para o painel do RevenueCat. **Pode levar até
+  36 h para valer.**
+- **Notificações em tempo real (Pub/Sub):** opcionais, "strongly recommended" pelo RevenueCat.
+- **RevenueCat:** o app do Play entra no mesmo projeto do Test Store; os direitos de acesso
+  são do projeto. Produtos importados precisam ser ligados ao direito `premium` e à oferta.
+  Para testar a compra: aparelho real com a conta testadora, app numa trilha, aceite do
+  convite de teste e uma só conta Google no aparelho.
+
 ## Fase 6 · Passo 5 · Fim do teste (06/12/2026)
 
 Branch `fase6/fim-do-teste`. Spec 05, 5.2 (aviso da véspera), 5.3 (fim, transição, pausa,
@@ -601,7 +637,7 @@ renova até 5 vezes. A compra de 06/12 também venceu sozinha.
 
 ### Pendências da fase (registradas em 07/12/2026, sem resolver agora)
 
-a) **Economia de energia e alarmes.** O Android segurou o alarme do fim do teste (seção
+a) **Economia de energia e alarmes** (investigada em 07/12: seção abaixo). O Android segurou o alarme do fim do teste (seção
    "Economia de energia segura o alarme"). No gratuito o serviço fica parado, e o check-in
    depende só do alarme. Investigar qual tipo de alarme cada notificação usa (hoje,
    `NotificationCenter.scheduleAlarms`: `setAndAllowWhileIdle` e `setWindow`, os dois
@@ -614,6 +650,90 @@ c) **Bloco D ("Ativar conteúdo adulto")**: no **emulador, no passo 8, com uma i
    limpa** (decisão do responsável, 07/12/2026). Fora do S22, porque exigiria remover o
    conteúdo adulto do app de desenvolvimento e apagar o histórico dele. Até lá, o teste de
    rotas `trialEnd.test.tsx` cobre o fluxo.
+
+### Pendência (a): investigação da economia de energia (07/12/2026, sem mudar nada)
+
+**Alarmes no código.** Todas as notificações agendadas (check-in, recomeço, marco,
+preventivas, aviso da véspera, fim do teste, "Proteção pausada" da vigilância e a virada
+da meia-noite) usam **o mesmo par de alarmes inexatos** para o próximo despertar
+(`NotificationCenter.scheduleAlarms`), os dois `RTC_WAKEUP`:
+- `setAndAllowWhileIdle` (no `dumpsys alarm`, `flags=0x20`, "allow while idle compat");
+- `setWindow` com janela de 10 min (`flags=0x0`).
+
+Também acordam a central: religar o aparelho, a troca de hora ou fuso e a atualização do
+app (`BootReceiver`); o serviço, a cada verificação e no desbloqueio; e a abertura do app
+(`onConfigured`). O aviso de limite sai do serviço, sem alarme. Não há `setExact*`,
+`setAlarmClock`, WorkManager nem JobScheduler, e o manifesto não declara
+`SCHEDULE_EXACT_ALARM` nem `USE_EXACT_ALARM`.
+
+**Quando o serviço não roda, o check-in depende só do alarme:** no gratuito (spec 05, 4.3)
+e também no teste ou no Premium **sem regra de uso** (por exemplo, só conteúdo adulto sem
+apps de risco, como o development do S22 hoje): `applyServiceState` só liga o serviço com
+`usageAccess` necessário.
+
+**Documentação oficial (lida em 07/12/2026):**
+- `set`/`setWindow`/`setExact`: sem garantia com a economia de energia ou o Doze;
+  `setExactAndAllowWhileIdle` e `setAlarmClock` são entregues "even if battery-saving
+  measures are in effect" (setAlarmClock: o sistema sai do modo de baixo consumo).
+- Doze: os `*AllowWhileIdle`, no máximo um a cada 9 min por app.
+- Alarmes exatos: `SCHEDULE_EXACT_ALARM` é concedida pelo usuário ("Alarmes e lembretes") e
+  não vem concedida em instalações novas de apps com alvo Android 13+; `USE_EXACT_ALARM` vem
+  concedida, mas a política do Google Play a restringe (pela leitura, a apps de alarme,
+  temporizador e calendário; conferir o texto integral antes de decidir).
+- Isenção de otimização de bateria: o Google Play proíbe pedir a isenção direta, salvo
+  quando a função principal do app quebra; abrir a tela de configurações
+  (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`) é permitido.
+- A documentação não fala do **Freecess** (congelamento de apps da Samsung), que é o que
+  segurou o alarme no teste abaixo.
+
+**Teste no S22 (no cabo, economia de energia ligada, app no gratuito, serviço parado):**
+1. Serviço falso, "Encurtar o teste: termina em 2 minutos" (fim às 13:21:42; transição sem o
+   item dos vídeos curtos, porque só há conteúdo adulto) e check-in às 13:40. Nativo:
+   `premium: false`, `checkInMinutes: 820`, serviço parado, próximo despertar 13:40:00.
+2. App em segundo plano e tela apagada às 13:25. Um registro a cada minuto até 14:00
+   (`dumpsys alarm`, eventos), sem tocar no app.
+3. **`setWindow`:** a partir das 13:27, `battery_saver=+364d…` (adiado sem prazo pela
+   economia de energia).
+4. **`setAndAllowWhileIdle`:** sem adiamento pela economia (`battery_saver` negativo), mas o
+   processo, em cache sem o serviço, foi **congelado pelo Freecess às 13:28:40**
+   (`FreecessController: FZ : br.com.quedo.app.dev … reason: LEV [cached`). Às 13:51:04,
+   no fim da janela: `AlarmManager: Deferring alarm … br.com.quedo.app.dev due to
+   freecess`. Não foi entregue nem removido.
+5. **O check-in não saiu às 13:40**, nem até 13:56 (`checkInSent: false`, notificação 1011
+   ausente).
+6. Abrindo o app às 13:56:19: `UFZ … reason: activity`, "Sending alarms blocked by
+   MARsFreecess for uid 10652", o broadcast do alarme chegou e o **check-in saiu às 13:56,
+   16 min atrasado e só porque o app foi aberto**.
+
+**Revisão do que foi visto no bloco B:** o alarme do fim do teste de 11:52 também foi
+retido pelo Freecess (logcat: "Deferring alarm … due to freecess" às 11:54:13, "Sending
+alarms blocked by MARsFreecess" às 12:07:27, na reinstalação), além da economia de energia
+sobre o `setWindow`. A correção do serviço (notificação de fim pelo serviço) continua
+valendo, porque o serviço estava rodando no instante do fim.
+
+**Limitações:** foi no cabo (sem Doze, só a economia de energia e o Freecess); um só
+aparelho (Samsung, One UI 8); build de desenvolvimento. **Não testado:** a economia
+desligada (configuração do responsável, não mudada), o app com bateria "Sem restrições" e
+os tipos `setExactAndAllowWhileIdle` e `setAlarmClock` diante do Freecess.
+
+**Opções levadas ao responsável (07/12/2026), nenhuma aplicada; decisão pendente:**
+1. **Experimentos sem código (recomendado primeiro):** repetir o teste (a) com a economia
+   de energia desligada, para separar o efeito do Freecess; (b) com a bateria do app em
+   "Sem restrições" (Configurações → Apps → Quedo Dev → Bateria). Precisa das mãos do
+   responsável nos ajustes.
+2. **Atalho para "Sem restrições" no app:** um item nas Permissões que abre os ajustes de
+   bateria do app (permitido pela política; o pedido direto de isenção não é). Útil só se o
+   experimento 1b mostrar que resolve.
+3. **Alarme exato para o check-in e as notificações do dia** (`setExactAndAllowWhileIdle`
+   com `SCHEDULE_EXACT_ALARM`, concedida pelo usuário em "Alarmes e lembretes", e o par atual
+   como reserva sem a permissão). Permissão nova no manifesto e no `check:manifest`, mais uma
+   etapa de permissão. Efeito diante do Freecess desconhecido: testar antes.
+4. **`setAlarmClock` para o check-in:** a garantia mais forte da documentação, mas mostra o
+   ícone de alarme e o "próximo alarme" na barra e na tela bloqueada (discrição) e, pelo que
+   se sabe, também exige a permissão de alarme exato (conferir).
+5. **Não recomendadas:** `USE_EXACT_ALARM` (a política parece restringir a apps de alarme e
+   calendário) e um serviço em primeiro plano no gratuito (contraria a spec 05, 4.3, e a
+   política de serviços em primeiro plano).
 
 ### Estado do S22 no fim de 07/12/2026
 
