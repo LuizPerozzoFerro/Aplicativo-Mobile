@@ -15,9 +15,10 @@ do protótipo continua em `prototype/NOTAS.md`.
   o planejamento: as divergências da spec 05. Seção "Fase 6 · Passo 2".
 - **Passo 3** integrado (PR #57), aprovado no S22 pelo responsável (06/12).
 - **Passo 4** integrado (PR #58). Seção "Fase 6 · Passo 4".
-- **Passo 5 (fim do teste)** em andamento na branch `fase6/fim-do-teste` (commit e push em
-  07/12, sem PR). Blocos A e B feitos em parte no S22 (07/12). **Próximo passo e estado do
-  aparelho:** seção "Fase 6 · Passo 5", subseção "Onde parou no S22".
+- **Passo 5 (fim do teste)** na branch `fase6/fim-do-teste`, com PR aberto (07/12). Blocos
+  A, B, C e E feitos no S22 (07/12); D fica para o passo 8, no emulador. Três pendências da
+  fase registradas (bateria, toque na notificação, bloco D). Seção "Fase 6 · Passo 5",
+  subseções "Retomada de 07/12" e "Pendências da fase".
 
 **Fase 5 (histórico):**
 
@@ -522,43 +523,94 @@ Observações:
   ver que fica em 6 no mesmo dia; a regra está coberta pelos testes do domínio e de
   rotas.
 
-### Onde parou no S22 (07/12/2026, 12:15)
+### Retomada de 07/12/2026 (12:30 a 12:45, development pelo Metro; economia de energia ligada)
 
-Estado do aparelho:
-- Teste **encerrado às 12:14:38**, pela segunda vez: "Encurtar o teste: termina em 2
-  minutos". O teste original continua guardado pela ferramenta.
-- O app está no gratuito. Os vídeos curtos devem estar pausados a partir de 2026-12-08,
-  mas a pausa só é aplicada quando o app abrir. A transição deste segundo fim ainda não
-  foi vista. A notificação de fim (1015) está na barra.
-- **Vídeos curtos e redes sociais** foram adicionados pelo Perfil, com a **simulação de
-  streak de 6 dias** aplicada.
-- O app de desenvolvimento tem o build com a correção do serviço (instalado às 12:07).
-- O Metro está parado: refazer `adb reverse tcp:8081 tcp:8081` ao religar.
-- A economia de energia continua ligada (configuração do responsável).
+**Conferência 1 · a notificação de fim nunca sai duas vezes e conta uma vez só no limite de 6.**
 
-Próximo passo, exatamente nesta ordem:
-1. Iniciar o Metro, `adb reverse tcp:8081 tcp:8081` e abrir o app pelo endereço do Metro
-   (não pela notificação). Conferir que a **tela de transição aparece de novo** (é um fim
-   novo) e que a pausa dos vídeos curtos começa em 2026-12-08.
-2. **Bloco C · assinar e retomar:** assinar pelo Test Store (teste, sem pagamento real).
-   Os vídeos curtos voltam no mesmo dia e o serviço religa. Conferir a pausa fechada numa
-   cópia do banco (só leitura).
-3. **Bloco E · desfazer**, nesta ordem:
-   1. cancelar o Premium de teste (Test Store);
-   2. "Desfazer a simulação" (Perfil → Monitoramento (base) → Simular uma streak);
-   3. "Remover" os vídeos curtos (Perfil → O que você quer mudar);
-   4. "Voltar ao teste original" (Monitoramento (base) → Assinatura);
-   5. conferir que o app voltou a ter **só conteúdo adulto**, com a sequência (6 dias em
-      07/12) e o histórico de antes.
-4. Abrir o PR do passo 5 com o resultado dos blocos, a lista de textos novos e as 7
-   interpretações na descrição.
+- No código: o serviço (`MonitoringService.checkOnce`, antes do `stopSelf`) e o alarme de
+  reserva chamam o mesmo `NotificationCenter.run`, que é `@Synchronized` no mesmo processo
+  (o serviço não tem `android:process`). Cada passada lê o estado gravado, confere, marca e
+  grava dentro do mesmo bloqueio. `TrialEnded` só vence com `trialEndNotifiedFor !=
+  trialEndsAt`; `markSent` grava o `trialEndsAt` e soma 1 em `proactiveSent`. A marca não
+  zera na troca de dia, e a janela de 24 h acaba com ela.
+- Teste novo: `NotificationPlanTest.trialEndedGoesOutOnceAcrossServiceAndAlarm`. Simula as
+  passadas do serviço e do alarme (duas no mesmo minuto, o alarme de janela, o da economia
+  profunda e três no dia seguinte, dentro das 24 h), com o estado passando pelo JSON
+  gravado, sem nada enviado antes e com 5 enviadas antes. Sai uma vez só; a vaga conta uma
+  vez (1 e 6) e não conta no dia seguinte. JUnit: 11 testes no `NotificationPlanTest`.
+- Mutações, uma por vez e desfeitas:
+  - zerar `trialEndNotifiedFor` na troca de dia: 3 testes caem, o novo com "expected 0 but
+    was 1" (o fim sai de novo no dia seguinte);
+  - não gravar `trialEndNotifiedFor` no JSON: 3 testes caem, o novo com "com 0 enviadas
+    antes: expected 1 but was 2" (duas passadas no mesmo minuto). Na primeira versão do
+    teste, só com 5 enviadas antes, o limite de 6 escondia a repetição no mesmo dia; por
+    isso o teste cobre os dois casos.
+- No S22: desde o fim das 12:14:38, a fila tem um só `trial_ended` (12:14:43), o estado
+  guarda `trialEndNotifiedFor` desse fim e o dia conta 3 vagas: o aviso da véspera e uma
+  notificação para cada um dos dois fins do dia.
 
-### Pendência
+**Conferência 2 · data de expiração paga.** Já estava aplicada (`getPlanEnd` em
+`src/domain/plan.ts`, interpretação 1), com os testes "assinou, usou meses e cancelou sem
+data informada" no domínio (`plan.test.ts`) e ao abrir (`planOnOpen.test.ts`). Mutações,
+uma por vez e desfeitas: desligar o caso "sem data" (volta a valer o fim do teste) e ignorar
+o dia em que o app percebeu o fim; cada uma derruba 3 testes. Sem mutação: 39 de 39.
 
-- **"Ativar conteúdo adulto" no aparelho** (bloco D): fica fora do S22, porque exigiria
-  remover o conteúdo adulto do app de desenvolvimento e apagar o histórico dele. Será feito
-  no **emulador, no passo 8, com uma instalação limpa** (decisão do responsável,
-  07/12/2026). Até lá, o teste de rotas `trialEnd.test.tsx` cobre o fluxo.
+**Bloco B · fim (concluído):**
+
+| Conferência | Resultado |
+|---|---|
+| App aberto pelo Metro: tela de transição de novo, para o novo fim | ✅ todos os textos, "Ver os planos" e "Continuar no gratuito"; vista às 12:36:09 |
+| Pausa no banco (cópia só de leitura) | ✅ vídeos curtos `paused`; pausa aberta a partir de 2026-12-08; a do primeiro fim ficou fechada |
+| Início | ✅ cartão "Pausada", "6 dias guardados", texto do Premium e "Ver os planos"; conteúdo adulto com 6 dias |
+| Progresso (vídeos curtos) | ✅ "Pausada", "A contagem fica guardada…", 6 dias, próximo marco 7 |
+| Estatísticas (vídeos curtos) | ✅ "Pausada: a contagem fica guardada…"; aviso do gratuito no topo |
+| Nativo no gratuito | ✅ serviço parado; configuração só com conteúdo adulto, `premium: false` |
+
+**Bloco C · assinar e retomar:**
+
+| Conferência | Resultado |
+|---|---|
+| "Ver os planos" pelo cartão "Pausada" → "Assinar o plano anual" | ✅ diálogo da Test Store ("test purchase", US$ 129,90, P1Y); "Test valid purchase" → "Pronto, o Premium está ativo" |
+| Vídeos curtos de volta no mesmo dia | ✅ `active`; a pausa fechou com o dia de volta em 2026-12-07 (hoje já conta) |
+| Início | ✅ vídeos curtos com "0 min de 60 hoje" e 6 dias |
+| Nativo | ✅ serviço ligado; configuração com `short_videos` e `premium: true` |
+| Perfil → Assinatura | ✅ "Premium", "Renova em 7 de dezembro de 2026" |
+
+**Bloco E · desfazer:**
+
+| Passo | Resultado |
+|---|---|
+| 1. Cancelar o Premium de teste | ⏳ a Test Store não tem cancelar no app. A compra anual renova sozinha a cada 1 hora, até 5 vezes (documentação do RevenueCat, "Test Store", lida em 07/12/2026): comprada às 12:38:42, vence por volta das 17:38. Antes disso, só apagando o cliente de teste no painel do RevenueCat |
+| 2. "Desfazer a simulação" | ✅ "início, quebras e alcances voltaram ao que eram" |
+| 3. "Remover" os vídeos curtos | ✅ confirmado no diálogo; "Não acompanhado" |
+| 4. "Voltar ao teste original" | ✅ "Teste de 7 dias: termina em 12/12/2026, 18:32:42"; nativo com o mesmo `trialEndsAt` |
+| 5. Só conteúdo adulto, com a sequência e o histórico de antes | ✅ Início só com conteúdo adulto, 6 dias, próximo marco 7; banco com uma compulsão (início 01/12) e nenhuma pausa; emergência com as mesmas 6 vezes nas Estatísticas |
+
+Observação: a Test Store usa durações aceleradas (anual = 1 hora, mensal = 5 minutos) e
+renova até 5 vezes. A compra de 06/12 também venceu sozinha.
+
+### Pendências da fase (registradas em 07/12/2026, sem resolver agora)
+
+a) **Economia de energia e alarmes.** O Android segurou o alarme do fim do teste (seção
+   "Economia de energia segura o alarme"). No gratuito o serviço fica parado, e o check-in
+   depende só do alarme. Investigar qual tipo de alarme cada notificação usa (hoje,
+   `NotificationCenter.scheduleAlarms`: `setAndAllowWhileIdle` e `setWindow`, os dois
+   `RTC_WAKEUP` e inexatos, para todas) e se o check-in sai com a economia de energia ligada.
+   Levar o resultado e as opções ao responsável **antes de mudar qualquer coisa**.
+b) **Toque na notificação no app de desenvolvimento abre uma tela branca** (não reconecta ao
+   Metro). Provar num **APK de prévia** que, no app publicado, o toque abre a tela certa, com
+   o app fechado e com o app em segundo plano. **Até lá, não afirmar que funciona.**
+c) **Bloco D ("Ativar conteúdo adulto")**: no **emulador, no passo 8, com uma instalação
+   limpa** (decisão do responsável, 07/12/2026). Fora do S22, porque exigiria remover o
+   conteúdo adulto do app de desenvolvimento e apagar o histórico dele. Até lá, o teste de
+   rotas `trialEnd.test.tsx` cobre o fluxo.
+
+### Estado do S22 no fim de 07/12/2026
+
+- Só conteúdo adulto, 6 dias, teste original (termina em 12/12, 18:32:42).
+- Premium de teste da Test Store ainda ativo até vencer (por volta das 17:38). Conferir
+  depois em Perfil → Assinatura que voltou a "Teste do Premium".
+- Economia de energia ligada (configuração do responsável). Metro ligado nesta sessão.
 
 ### Correção durante o passo
 
